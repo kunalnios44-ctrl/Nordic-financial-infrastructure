@@ -77,42 +77,42 @@ func TestVerifyRejectsInvalidAssertions(t *testing.T) {
 		want error
 	}{
 		{
-			name: "missing subject",
+			name:      "missing subject",
 			assertion: func() Assertion { a := valid; a.SubjectID = " \t "; return a }(),
 			want: ErrMissingSubject,
 		},
 		{
-			name: "unsupported provider",
+			name:      "unsupported provider",
 			assertion: func() Assertion { a := valid; a.Provider = "UNKNOWN"; return a }(),
 			want: ErrUnsupportedProvider,
 		},
 		{
-			name: "zero issued at",
+			name:      "zero issued at",
 			assertion: func() Assertion { a := valid; a.IssuedAt = time.Time{}; return a }(),
 			want: ErrInvalidValidity,
 		},
 		{
-			name: "zero expiry",
+			name:      "zero expiry",
 			assertion: func() Assertion { a := valid; a.ExpiresAt = time.Time{}; return a }(),
 			want: ErrInvalidValidity,
 		},
 		{
-			name: "expiry equals issue time",
+			name:      "expiry equals issue time",
 			assertion: func() Assertion { a := valid; a.ExpiresAt = a.IssuedAt; return a }(),
 			want: ErrInvalidValidity,
 		},
 		{
-			name: "expiry before issue time",
+			name:      "expiry before issue time",
 			assertion: func() Assertion { a := valid; a.ExpiresAt = a.IssuedAt.Add(-time.Nanosecond); return a }(),
 			want: ErrInvalidValidity,
 		},
 		{
-			name: "not yet valid",
+			name:      "not yet valid",
 			assertion: func() Assertion { a := valid; a.IssuedAt = now.Add(time.Nanosecond); return a }(),
 			want: ErrAssertionNotYetValid,
 		},
 		{
-			name: "expired",
+			name:      "expired",
 			assertion: func() Assertion { a := valid; a.ExpiresAt = now; return a }(),
 			want: ErrAssertionExpired,
 		},
