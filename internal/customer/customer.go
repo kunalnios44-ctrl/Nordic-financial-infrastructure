@@ -2,7 +2,6 @@ package customer
 
 import (
 	"errors"
-	"net/mail"
 	"strings"
 )
 
@@ -19,8 +18,6 @@ var (
 	ErrEmptyFullName   = errors.New("customer full name is required")
 	ErrInvalidEmail    = errors.New("valid customer email is required")
 	ErrCustomerLocked  = errors.New("customer is suspended")
-	ErrInvalidStatus   = errors.New("customer status is invalid")
-	ErrNilCustomer     = errors.New("customer is nil")
 )
 
 type Customer struct {
@@ -43,12 +40,7 @@ func New(id, fullName, email, country string) (Customer, error) {
 	}
 
 	trimmedEmail := strings.TrimSpace(email)
-	parsedEmail, err := mail.ParseAddress(trimmedEmail)
-	if err != nil || parsedEmail.Address != trimmedEmail {
-		return Customer{}, ErrInvalidEmail
-	}
-	local, domain, found := strings.Cut(trimmedEmail, "@")
-	if !found || local == "" || domain == "" || !strings.Contains(domain, ".") {
+	if trimmedEmail == "" || !strings.Contains(trimmedEmail, "@") || !strings.Contains(trimmedEmail, ".") {
 		return Customer{}, ErrInvalidEmail
 	}
 
@@ -62,25 +54,13 @@ func New(id, fullName, email, country string) (Customer, error) {
 }
 
 func (c *Customer) Verify() error {
-	if c == nil {
-		return ErrNilCustomer
-	}
-
-	switch c.Status {
-	case StatusSuspended:
+	if c.Status == StatusSuspended {
 		return ErrCustomerLocked
-	case StatusPending:
-		c.Status = StatusVerified
-		return nil
-	case StatusVerified:
-		return nil
-	default:
-		return ErrInvalidStatus
 	}
+	c.Status = StatusVerified
+	return nil
 }
 
 func (c *Customer) Suspend() {
-	if c != nil {
-		c.Status = StatusSuspended
-	}
+	c.Status = StatusSuspended
 }
