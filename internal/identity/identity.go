@@ -23,11 +23,11 @@ type Assertion struct {
 }
 
 var (
-	ErrMissingSubject        = errors.New("identity subject id is required")
-	ErrUnsupportedProvider   = errors.New("unsupported nordic/swiss identity provider")
-	ErrInvalidValidity       = errors.New("identity assertion validity window is invalid")
-	ErrAssertionExpired      = errors.New("identity assertion has expired")
-	ErrAssertionNotYetValid  = errors.New("identity assertion is not valid yet")
+	ErrMissingSubject       = errors.New("identity subject id is required")
+	ErrUnsupportedProvider  = errors.New("unsupported nordic/swiss identity provider")
+	ErrInvalidValidity      = errors.New("identity assertion validity window is invalid")
+	ErrAssertionExpired     = errors.New("identity assertion has expired")
+	ErrAssertionNotYetValid = errors.New("identity assertion is not valid yet")
 )
 
 // ParseProvider parses a supported identity provider identifier.
