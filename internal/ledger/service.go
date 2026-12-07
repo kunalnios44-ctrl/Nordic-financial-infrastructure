@@ -11,9 +11,9 @@ import (
 )
 
 var (
-	ErrAccountNotFound       = errors.New("account not found")
-	ErrNilAccount            = errors.New("account pointer is nil")
-	ErrAccountAlreadyExists  = errors.New("account is already registered")
+	ErrAccountNotFound      = errors.New("account not found")
+	ErrNilAccount           = errors.New("account pointer is nil")
+	ErrAccountAlreadyExists = errors.New("account is already registered")
 )
 
 // Service serializes account registration and journal posting.
