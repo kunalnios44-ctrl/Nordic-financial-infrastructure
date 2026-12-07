@@ -2,6 +2,7 @@ package ledger_test
 
 import (
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -43,50 +44,80 @@ func TestPostEntryAppliesBalancedTransfer(t *testing.T) {
 	source := newAccount(t, "source", money.SEK, 1000)
 	destination := newAccount(t, "destination", money.SEK, 200)
 
-	if err := svc.RegisterAccount(source); err != nil { t.Fatal(err) }
-	if err := svc.RegisterAccount(destination); err != nil { t.Fatal(err) }
+	if err := svc.RegisterAccount(source); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.RegisterAccount(destination); err != nil {
+		t.Fatal(err)
+	}
 
 	entry := newEntry(t,
 		posting(t, "source", domain.Debit, 300, money.SEK),
 		posting(t, "destination", domain.Credit, 300, money.SEK),
 	)
-	if err := svc.PostEntry(entry); err != nil { t.Fatalf("PostEntry() error = %v", err) }
-	if got := source.Balance.Amount(); got != 700 { t.Fatalf("source balance = %d, want 700", got) }
-	if got := destination.Balance.Amount(); got != 500 { t.Fatalf("destination balance = %d, want 500", got) }
+	if err := svc.PostEntry(entry); err != nil {
+		t.Fatalf("PostEntry() error = %v", err)
+	}
+	if got := source.Balance.Amount(); got != 700 {
+		t.Fatalf("source balance = %d, want 700", got)
+	}
+	if got := destination.Balance.Amount(); got != 500 {
+		t.Fatalf("destination balance = %d, want 500", got)
+	}
 }
 
 func TestPostEntryIsAtomicWhenLaterPostingFails(t *testing.T) {
 	svc := ledger.NewService()
 	source := newAccount(t, "source", money.SEK, 1000)
-	destination := newAccount(t, "destination", money.SEK, int64(1<<63 - 1))
-	if err := svc.RegisterAccount(source); err != nil { t.Fatal(err) }
-	if err := svc.RegisterAccount(destination); err != nil { t.Fatal(err) }
+	destination := newAccount(t, "destination", money.SEK, math.MaxInt64)
+	if err := svc.RegisterAccount(source); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.RegisterAccount(destination); err != nil {
+		t.Fatal(err)
+	}
 
 	entry := newEntry(t,
 		posting(t, "source", domain.Debit, 1, money.SEK),
 		posting(t, "destination", domain.Credit, 1, money.SEK),
 	)
 	err := svc.PostEntry(entry)
-	if !errors.Is(err, money.ErrOverflow) { t.Fatalf("PostEntry() error = %v, want ErrOverflow", err) }
-	if got := source.Balance.Amount(); got != 1000 { t.Fatalf("source balance changed after failed entry: %d", got) }
-	if got := destination.Balance.Amount(); got != math.MaxInt64 { t.Fatalf("destination balance changed: %d", got) }
+	if !errors.Is(err, money.ErrOverflow) {
+		t.Fatalf("PostEntry() error = %v, want ErrOverflow", err)
+	}
+	if got := source.Balance.Amount(); got != 1000 {
+		t.Fatalf("source balance changed after failed entry: %d", got)
+	}
+	if got := destination.Balance.Amount(); got != math.MaxInt64 {
+		t.Fatalf("destination balance changed: %d", got)
+	}
 }
 
 func TestPostEntryRejectsInsufficientFundsWithoutMutation(t *testing.T) {
 	svc := ledger.NewService()
 	source := newAccount(t, "source", money.EUR, 100)
 	destination := newAccount(t, "destination", money.EUR, 0)
-	if err := svc.RegisterAccount(source); err != nil { t.Fatal(err) }
-	if err := svc.RegisterAccount(destination); err != nil { t.Fatal(err) }
+	if err := svc.RegisterAccount(source); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.RegisterAccount(destination); err != nil {
+		t.Fatal(err)
+	}
 
 	entry := newEntry(t,
 		posting(t, "source", domain.Debit, 101, money.EUR),
 		posting(t, "destination", domain.Credit, 101, money.EUR),
 	)
 	err := svc.PostEntry(entry)
-	if !errors.Is(err, account.ErrInsufficientFund) { t.Fatalf("PostEntry() error = %v, want insufficient funds", err) }
-	if got := source.Balance.Amount(); got != 100 { t.Fatalf("source balance changed: %d", got) }
-	if got := destination.Balance.Amount(); got != 0 { t.Fatalf("destination balance changed: %d", got) }
+	if !errors.Is(err, account.ErrInsufficientFund) {
+		t.Fatalf("PostEntry() error = %v, want insufficient funds", err)
+	}
+	if got := source.Balance.Amount(); got != 100 {
+		t.Fatalf("source balance changed: %d", got)
+	}
+	if got := destination.Balance.Amount(); got != 0 {
+		t.Fatalf("destination balance changed: %d", got)
+	}
 }
 
 func TestPostEntryRejectsUnknownAccount(t *testing.T) {
@@ -104,8 +135,12 @@ func TestPostEntryRejectsCurrencyMismatch(t *testing.T) {
 	svc := ledger.NewService()
 	source := newAccount(t, "source", money.SEK, 100)
 	destination := newAccount(t, "destination", money.EUR, 0)
-	if err := svc.RegisterAccount(source); err != nil { t.Fatal(err) }
-	if err := svc.RegisterAccount(destination); err != nil { t.Fatal(err) }
+	if err := svc.RegisterAccount(source); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.RegisterAccount(destination); err != nil {
+		t.Fatal(err)
+	}
 
 	entry := newEntry(t,
 		posting(t, "source", domain.Debit, 10, money.SEK),
@@ -114,7 +149,9 @@ func TestPostEntryRejectsCurrencyMismatch(t *testing.T) {
 	if err := svc.PostEntry(entry); !errors.Is(err, money.ErrCurrencyMismatch) {
 		t.Fatalf("PostEntry() error = %v, want ErrCurrencyMismatch", err)
 	}
-	if got := source.Balance.Amount(); got != 100 { t.Fatalf("source balance changed: %d", got) }
+	if got := source.Balance.Amount(); got != 100 {
+		t.Fatalf("source balance changed: %d", got)
+	}
 }
 
 func TestRegisterAccountRejectsNilAndDuplicate(t *testing.T) {
@@ -123,7 +160,9 @@ func TestRegisterAccountRejectsNilAndDuplicate(t *testing.T) {
 		t.Fatalf("RegisterAccount(nil) error = %v, want ErrNilAccount", err)
 	}
 	acct := newAccount(t, "duplicate", money.NOK, 0)
-	if err := svc.RegisterAccount(acct); err != nil { t.Fatal(err) }
+	if err := svc.RegisterAccount(acct); err != nil {
+		t.Fatal(err)
+	}
 	if err := svc.RegisterAccount(acct); !errors.Is(err, ledger.ErrAccountAlreadyExists) {
 		t.Fatalf("duplicate registration error = %v, want ErrAccountAlreadyExists", err)
 	}
