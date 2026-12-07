@@ -8,6 +8,7 @@ import (
 
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/domain"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/pkg/account"
+	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/pkg/money"
 )
 
 var (
@@ -67,6 +68,9 @@ func (s *Service) PostEntry(entry domain.JournalEntry) error {
 		current, exists := staged[posting.AccountID]
 		if !exists {
 			current = *original
+		}
+		if current.Currency != posting.Value.Currency() {
+			return money.ErrCurrencyMismatch
 		}
 
 		switch posting.Direction {
