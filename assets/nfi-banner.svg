@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="480" viewBox="0 0 1600 480" role="img" aria-labelledby="title desc">
+<title id="title">Nordic Financial Infrastructure</title>
+<desc id="desc">A dark blue aurora-inspired banner for a Go engineering project covering Sweden, Denmark, Finland and Switzerland.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#030b1c"/><stop offset=".55" stop-color="#08254a"/><stop offset="1" stop-color="#020817"/></linearGradient>
+  <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#00c8ff" stop-opacity="0"/><stop offset=".45" stop-color="#12e6c5" stop-opacity=".55"/><stop offset=".75" stop-color="#168bff" stop-opacity=".35"/><stop offset="1" stop-color="#00c8ff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+  <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1600" height="480" rx="26" fill="url(#bg)"/>
+<path d="M0 80 Q260 -15 520 70 T1040 45 T1600 20 L1600 160 Q1260 100 1020 155 T480 145 T0 180Z" fill="url(#aurora)" filter="url(#glow)"/>
+<g opacity=".45" fill="#9bdcff"><circle cx="90" cy="65" r="2"/><circle cx="250" cy="120" r="1.5"/><circle cx="420" cy="48" r="2"/><circle cx="1190" cy="75" r="2"/><circle cx="1400" cy="130" r="1.5"/><circle cx="1510" cy="55" r="2"/></g>
+<g transform="translate(86 112)">
+  <path d="M0 76 L0 18 L50 54 L100 0 L100 128 L73 128 L73 48 L50 72 L27 55 L27 128 L0 128Z" fill="none" stroke="url(#accent)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M8 143 Q52 160 111 133" fill="none" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+</g>
+<text x="235" y="145" fill="#f8fafc" font-family="Arial,Helvetica,sans-serif" font-size="64" font-weight="800" letter-spacing="2">NORDIC FINANCIAL</text>
+<text x="235" y="218" fill="url(#accent)" font-family="Arial,Helvetica,sans-serif" font-size="76" font-weight="800" letter-spacing="3">INFRASTRUCTURE</text>
+<text x="240" y="265" fill="#dbeafe" font-family="Arial,Helvetica,sans-serif" font-size="25" letter-spacing="3">MULTI-COUNTRY  •  MULTI-CURRENCY ENGINEERING</text>
+<path d="M240 286 H1360" stroke="#1e7bb8" stroke-width="2" opacity=".8"/>
+<g font-family="Arial,Helvetica,sans-serif" text-anchor="middle">
+  <g transform="translate(400 330)"><rect x="-28" y="-18" width="56" height="36" rx="4" fill="#006aa7"/><path d="M-9 -18 V18 M-28 0 H28" stroke="#fecc00" stroke-width="7"/><text y="57" fill="#f8fafc" font-size="22" font-weight="700">SWEDEN</text><text y="84" fill="#67d8ff" font-size="19">SEK</text></g>
+  <g transform="translate(660 330)"><rect x="-28" y="-18" width="56" height="36" rx="4" fill="#c8102e"/><path d="M-10 -18 V18 M-28 -1 H28" stroke="#fff" stroke-width="7"/><text y="57" fill="#f8fafc" font-size="22" font-weight="700">DENMARK</text><text y="84" fill="#67d8ff" font-size="19">DKK</text></g>
+  <g transform="translate(920 330)"><rect x="-28" y="-18" width="56" height="36" rx="4" fill="#fff"/><path d="M-9 -18 V18 M-28 0 H28" stroke="#003580" stroke-width="7"/><text y="57" fill="#f8fafc" font-size="22" font-weight="700">FINLAND</text><text y="84" fill="#67d8ff" font-size="19">EUR</text></g>
+  <g transform="translate(1180 330)"><rect x="-21" y="-21" width="42" height="42" rx="5" fill="#d52b1e"/><path d="M-12 0 H12 M0 -12 V12" stroke="#fff" stroke-width="8"/><text y="57" fill="#f8fafc" font-size="22" font-weight="700">SWITZERLAND</text><text y="84" fill="#67d8ff" font-size="19">CHF</text></g>
+</g>
+<path d="M95 435 H1505" stroke="#164e75" stroke-width="1"/>
+<text x="100" y="463" fill="#93c5fd" font-family="Arial,Helvetica,sans-serif" font-size="18">BUILT WITH GO</text>
+<text x="1500" y="463" fill="#e2e8f0" font-family="Arial,Helvetica,sans-serif" font-size="18" text-anchor="end">github.com/kunalnios44-ctrl</text>
+</svg>
