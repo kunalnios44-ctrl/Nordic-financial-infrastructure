@@ -1,322 +1,375 @@
-<!-- Project banner -->
-<p align="center">
-  <img
-    src="https://capsule-render.vercel.app/api?type=rect&height=220&color=0:0b132b,45:164e63,100:0f766e&text=NORDIC%20FINANCIAL%20INFRASTRUCTURE&fontColor=ffffff&fontSize=31&fontAlignY=43&desc=GO%20%7C%20FINANCIAL%20SYSTEMS%20%7C%20LEDGER%20%7C%20RECONCILIATION&descAlignY=68&descSize=13"
-    alt="Nordic Financial Infrastructure banner"
-    width="100%"
-  />
-</p>
+🏦 Nordic Financial Infrastructure
 
 <p align="center">
-  <strong>A Go-based engineering foundation for reliable, auditable financial systems.</strong>
-</p>
-
-<p align="center">
-  <a href="https://github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/actions/workflows/verify.yml">
-    <img src="https://github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/actions/workflows/verify.yml/badge.svg?branch=main" alt="Verify workflow">
-  </a>
-  <img src="https://img.shields.io/badge/Go-1.26.4-00ADD8?logo=go&logoColor=white" alt="Go 1.26.4">
-  <img src="https://img.shields.io/badge/Dependencies-Standard%20Library-2E7D32" alt="Standard library">
-  <img src="https://img.shields.io/badge/Stage-Active%20Development-2563EB" alt="Active development">
-</p>
-
-<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=rect&height=220&color=0:0b132b,45:164e63,100:0f766e&text=NORDIC%20FINANCIAL%20INFRASTRUCTURE&fontColor=ffffff&fontSize=30&fontAlignY=43&desc=GO%20%7C%20BANKING%20SYSTEMS%20%7C%20LEDGER%20%7C%20MULTI-CURRENCY&descAlignY=68&descSize=13" width="100%" alt="Nordic Financial Infrastructure"/>
+</p><p align="center">
+  <strong>Engineering foundations for reliable, auditable and multi-currency financial infrastructure.</strong>
+</p><p align="center">
+  <img src="https://github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/actions/workflows/verify.yml/badge.svg?branch=main" alt="Verify CI"/>
+  <img src="https://img.shields.io/badge/Go-1.26.4-00ADD8?logo=go&logoColor=white" alt="Go"/>
+  <img src="https://img.shields.io/badge/Architecture-Modular-164e63" alt="Modular"/>
+  <img src="https://img.shields.io/badge/Development-Active-2563eb" alt="Development"/>
+</p><p align="center">
   <a href="#overview">Overview</a> ·
-  <a href="#implemented-foundations">Implemented foundations</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#verification">Verification</a> ·
-  <a href="#roadmap">Roadmap</a>
-</p>
+  <a href="#financial-domains">Financial Domains</a> ·
+  <a href="#banking-services">Services</a> ·
+  <a href="#infrastructure">Infrastructure</a> ·
+  <a href="#security">Security</a> ·
+  <a href="#verification">Verification</a>
+</p>---
 
----
+Overview
 
-## Overview
+Nordic Financial Infrastructure is an independently developed Go engineering project focused on the foundations of reliable financial systems.
 
-**Nordic Financial Infrastructure** is a modular Go project exploring the core engineering building blocks behind dependable financial software.
+The repository brings together financial domain logic, ledger operations, multi-currency validation, bank connector foundations, service entrypoints, database schema foundations, security documentation and infrastructure engineering.
 
-The current codebase focuses on financial domain primitives and independently testable packages: money representation, currency and country validation, journal entries, ledger operations, transaction and payment models, settlement, foreign-exchange conversion, reconciliation, audit trails, authorization, compliance screening, idempotency, and an outbox store.
+The initial jurisdiction scope covers:
 
-The project is being developed incrementally. Package-level implementations and automated checks are documented separately from future service deployments and integrations.
+- 🇸🇪 Sweden — SEK
+- 🇩🇰 Denmark — DKK
+- 🇫🇮 Finland — EUR
+- 🇨🇭 Switzerland — CHF
 
-### Project principles
+The project is developed incrementally, with an emphasis on correctness, traceability, deterministic testing and honest verification.
 
-- **Correctness first:** represent monetary values in integer minor units and validate domain inputs.
-- **Traceability:** make audit and reconciliation concerns explicit in the domain.
-- **Safe retries:** explore idempotency and outbox patterns for dependable processing.
-- **Testable design:** keep domain packages small and exercise them with Go tests.
-- **Honest delivery:** distinguish code that exists today from planned architecture.
+Financial Domains
 
-## Implemented foundations
+Domain| Repository location
+Money primitives| "pkg/money"
+Account management| "pkg/account"
+Currency validation| "internal/currency"
+Country validation| "internal/country"
+Customer domain| "internal/customer"
+Journal entries| "internal/domain"
+Ledger operations| "internal/ledger"
+Transactions| "internal/transaction"
+Payment domain| "internal/payment"
+Settlement| "internal/settlement"
+Foreign exchange| "internal/fx"
+Reconciliation| "internal/reconciliation"
+Bank connector| "internal/bankconnector"
+Identity and authorization| "internal/identity", "internal/authorization"
+Risk and compliance| "internal/risk", "internal/compliance"
+Audit trail| "internal/audit"
+Idempotency| "internal/idempotency"
+Outbox| "internal/outbox"
 
-The following areas have source files in the repository today:
+Multi-Currency Foundations
 
-| Area | Current code evidence |
-|---|---|
-| Money primitives | `pkg/money` — monetary value handling and tests |
-| Account primitives | `pkg/account` — account model and tests |
-| Currency validation | `internal/currency` — parsing and supported-code validation |
-| Country model | `internal/country` — country primitives and tests |
-| Journal domain | `internal/domain` — journal-entry model and tests |
-| Ledger | `internal/ledger` — service, audit, statements, summaries, idempotency and reconciliation helpers |
-| Transactions | `internal/transaction` — transaction model and tests |
-| Payments | `internal/payment` — payment domain logic and tests |
-| Settlement | `internal/settlement` — settlement logic and tests |
-| FX | `internal/fx` — currency conversion primitives and tests |
-| Reconciliation | `internal/reconciliation` — internal/external entry matching and mismatch reporting |
-| Identity and access | `internal/identity`, `internal/authorization` |
-| Risk and compliance | `internal/risk`, `internal/compliance` |
-| Audit trail | `internal/audit` — audit-trail primitives and tests |
-| Idempotency and messaging | `internal/idempotency`, `internal/outbox` |
-| Shared clock | `pkg/clock` — clock abstraction and tests |
-| Continuous verification | `.github/workflows/verify.yml` and root `Makefile` |
+Country| Currency| Connector rail identifier
+Sweden| SEK| RIK2_SEK
+Denmark| DKK| SUMCLEAR_DKK
+Finland| EUR| SEPA_EUR
+Switzerland| CHF| SIC_CHF
 
-> These are code-level foundations, not a claim that a complete banking product, live banking integration, or production deployment is available.
+The bank connector currently provides request validation and country/currency-to-rail mapping foundations.
 
-## Architecture
+These identifiers do not establish live connectivity to external banking or clearing networks.
 
-### Current codebase map
+Banking Services
 
-This diagram groups packages that currently have source code. It is a package map, not a claim that every domain is already connected into a running application.
+Repository service entrypoints:
 
-```mermaid
+Service| Location| Current scope
+Banking API| "cmd/banking-api"| HTTP health endpoint and graceful shutdown
+Ledger Worker| "cmd/ledger-worker"| Periodic worker loop foundation
+Reconciliation Worker| "cmd/reconciliation-worker"| Periodic reconciliation loop foundation
+
+The current API exposes:
+
+- "GET /healthz"
+
+The worker entrypoints provide lifecycle and scheduling foundations. They should not be interpreted as complete production ledger-processing or reconciliation services.
+
+API contract: "api/openapi.yaml"
+
+Database
+
+PostgreSQL schema foundation:
+
+"migrations/postgres/001_init_ledger.sql"
+
+Initial schema includes:
+
+- "journal_entries"
+- "journal_lines"
+- "outbox_events"
+
+Database design focuses on:
+
+- Referential integrity
+- Positive monetary amounts
+- Debit and credit side validation
+- Timestamp consistency
+- Unpublished outbox event indexing
+
+The initial migration is present; a complete PostgreSQL persistence adapter and production database integration are separate implementation milestones.
+
+Architecture
+
 flowchart TB
-    subgraph Shared["Shared primitives"]
-        MONEY["pkg/money"]
-        ACCOUNT["pkg/account"]
-        CLOCK["pkg/clock"]
+    API[Banking API]
+    LEDGER[Ledger Worker]
+    RECON[Reconciliation Worker]
+
+    subgraph DOMAIN[Financial Domain]
+        MONEY[Money and Currency]
+        ACCOUNT[Accounts]
+        JOURNAL[Journal Entries]
+        PAYMENT[Payments]
+        SETTLEMENT[Settlement]
+        FX[Foreign Exchange]
     end
 
-    subgraph Core["Financial domain foundations"]
-        CURRENCY["Currency"]
-        COUNTRY["Country"]
-        JOURNAL["Journal entry"]
-        LEDGER["Ledger service"]
-        TX["Transactions"]
-        PAYMENT["Payments"]
-        SETTLEMENT["Settlement"]
-        FX["FX conversion"]
-        RECON["Reconciliation"]
+    subgraph CONNECTORS[Banking Connectivity]
+        BANK[Bank Connector]
+        RAILS[SEK / DKK / EUR / CHF]
     end
 
-    subgraph Controls["Trust, control and delivery"]
-        IDENTITY["Identity"]
-        AUTH["Authorization"]
-        RISK["Risk policy"]
-        COMPLIANCE["Compliance screening"]
-        AUDIT["Audit trail"]
-        IDEMP["Idempotency"]
-        OUTBOX["Outbox"]
-        CI["GitHub Actions verification"]
+    subgraph DATA[Persistence Foundations]
+        PG[PostgreSQL Schema]
+        OUTBOX[Outbox]
     end
 
-    MONEY --> JOURNAL
-    ACCOUNT --> LEDGER
-    CURRENCY --> FX
-    COUNTRY --> CURRENCY
-    JOURNAL --> LEDGER
-    TX --> PAYMENT
-    PAYMENT --> SETTLEMENT
-    LEDGER --> RECON
-    LEDGER --> AUDIT
-    IDENTITY --> AUTH
-    RISK --> COMPLIANCE
-    IDEMP --> OUTBOX
-    CI -. verifies .-> Shared
-    CI -. verifies .-> Core
-    CI -. verifies .-> Controls
-```
+    subgraph CONTROLS[Engineering Controls]
+        SEC[Security and Threat Models]
+        OBS[Observability]
+        CI[GitHub Actions]
+    end
 
-### Repository layout — files currently present
+    API --> DOMAIN
+    DOMAIN --> BANK
+    BANK --> RAILS
+    LEDGER --> JOURNAL
+    RECON --> SETTLEMENT
+    JOURNAL --> PG
+    OUTBOX --> PG
+    CI -. verification .-> DOMAIN
+    SEC -. controls .-> API
+    OBS -. monitoring design .-> API
 
-```text
+Architecture overview: intended component relationships, not proof that all components are connected into a deployed application.
+
+Infrastructure
+
+Infrastructure organization:
+
+Area| Location
+Docker| "infrastructure/docker"
+Kubernetes| "infrastructure/kubernetes"
+Helm| "infrastructure/helm"
+Terraform modules| "infrastructure/terraform/modules"
+Terraform environments| "infrastructure/terraform/environments"
+
+These directories currently contain engineering documentation and deployment guidance. Complete deployable manifests, charts and Terraform modules remain separate implementation work.
+
+Security
+
+Security engineering areas:
+
+- "security/policies"
+- "security/sbom"
+- "security/supply-chain"
+- "security/threat-models"
+
+Key design concerns:
+
+- Least-privilege access
+- Secret management
+- Ledger integrity
+- Bank connector validation
+- Dependency and artifact integrity
+- Threat modeling
+- Release verification
+
+The current security directories provide documented controls and engineering guidelines; they are not a claim of a completed security certification or automated SBOM release pipeline.
+
+Observability
+
+Observability documentation is organized into:
+
+- "observability/prometheus"
+- "observability/grafana"
+- "observability/alerting"
+
+The design covers:
+
+- Ledger throughput and processing errors
+- Reconciliation mismatches
+- Worker execution and backlog
+- API health and latency
+- Operational alerts
+
+Monitoring configuration and deployed dashboards are further implementation milestones.
+
+Testing and Reliability
+
+Testing areas:
+
+Category| Location
+Integration| "testing/integration"
+Contract| "testing/contracts"
+Chaos| "testing/chaos"
+Load| "testing/load"
+
+Reliability engineering priorities:
+
+- Deterministic test execution
+- Safe retries and idempotency
+- Graceful worker shutdown
+- Database migration integrity
+- Reconciliation consistency
+- Controlled fault injection
+- Performance baselines
+
+The testing directories currently document verification strategy; their presence does not mean all four test suites are implemented.
+
+Architecture Decision Records
+
+The repository contains 15 Architecture Decision Records.
+
+"adr/0001" through "adr/0015"
+
+Decision areas include:
+
+- Double-entry ledger and outbox
+- Multi-currency and clearing rails
+- Idempotency and auditability
+- Deterministic verification
+- Infrastructure isolation
+- FX auditing
+- Reliability and recovery
+- Layered testing
+- Jurisdiction boundaries
+- Worker execution
+- Database migration discipline
+- API contracts
+- Bank connector isolation
+- Observability
+- Release readiness
+
+Engineering Documentation
+
+The "docs/" directory contains architecture, financial modeling, compliance, country coverage, operations, security and engineering documentation.
+
+Nordic and Swiss engineering/application documentation is maintained separately under:
+
+"docs/operations/"
+
+It includes application notes, role alignment, submission protocols, portals and channels, and review records.
+
+Verification
+
+The repository uses GitHub Actions:
+
+".github/workflows/verify.yml"
+
+Current verification steps:
+
+1. Go formatting using "gofmt"
+2. Static analysis using "go vet ./..."
+3. Race-enabled tests using "go test -race -count=1 ./..."
+4. Package compilation using "go build ./..."
+
+Local verification
+
+make fmt
+make vet
+make test
+make race
+make build
+make verify
+
+GitHub Actions Evidence
+
+Latest recorded successful verification:
+
+- Workflow: Verify
+- Run number: 131
+- Commit: "dc2b373"
+- Result: Success
+- Date: 8 December 2026
+
+"View GitHub Actions" (https://github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/actions)
+
+"View verification workflow" (https://github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/actions/workflows/verify.yml)
+
+CI success confirms the checks executed by that workflow. It does not independently verify production deployments or external bank integrations.
+
+Repository Structure
+
 .
-├── .github/
-│   └── workflows/
-│       └── verify.yml
+├── .github/workflows/
+├── adr/
+├── api/
+├── cmd/
+│   ├── banking-api/
+│   ├── ledger-worker/
+│   └── reconciliation-worker/
+├── docs/
+├── infrastructure/
+│   ├── docker/
+│   ├── helm/
+│   ├── kubernetes/
+│   └── terraform/
 ├── internal/
 │   ├── audit/
-│   │   ├── trail.go
-│   │   └── trail_test.go
 │   ├── authorization/
-│   │   ├── authorization.go
-│   │   └── authorization_test.go
+│   ├── bankconnector/
 │   ├── compliance/
-│   │   ├── screen.go
-│   │   └── screen_test.go
 │   ├── country/
-│   │   ├── country.go
-│   │   └── country_test.go
 │   ├── currency/
-│   │   ├── currency.go
-│   │   └── currency_test.go
 │   ├── customer/
-│   │   ├── customer.go
-│   │   └── customer_test.go
 │   ├── domain/
-│   │   ├── journal_entry.go
-│   │   └── journal_entry_test.go
 │   ├── fx/
-│   │   ├── converter.go
-│   │   └── converter_test.go
 │   ├── identity/
-│   │   └── identity.go
 │   ├── idempotency/
-│   │   ├── store.go
-│   │   └── store_test.go
 │   ├── ledger/
-│   │   ├── audit.go
-│   │   ├── audit_test.go
-│   │   ├── idempotency.go
-│   │   ├── idempotency_test.go
-│   │   ├── reconciliation.go
-│   │   ├── reconciliation_test.go
-│   │   ├── service.go
-│   │   ├── service_test.go
-│   │   ├── statement.go
-│   │   ├── statement_test.go
-│   │   ├── summary.go
-│   │   └── summary_test.go
 │   ├── outbox/
-│   │   ├── store.go
-│   │   └── store_test.go
 │   ├── payment/
-│   │   ├── payment.go
-│   │   └── payment_test.go
 │   ├── reconciliation/
-│   │   └── reconcile.go
 │   ├── risk/
-│   │   ├── policy.go
-│   │   └── policy_test.go
 │   ├── settlement/
-│   │   ├── settlement.go
-│   │   └── settlement_test.go
 │   └── transaction/
-│       ├── transaction.go
-│       └── transaction_test.go
+├── migrations/
+│   └── postgres/
+├── observability/
+│   ├── alerting/
+│   ├── dashboards/
+│   ├── grafana/
+│   └── prometheus/
 ├── pkg/
-│   ├── account/
-│   │   ├── account.go
-│   │   └── account_test.go
-│   ├── clock/
-│   │   ├── clock.go
-│   │   └── clock_test.go
-│   └── money/
-│       ├── money.go
-│       └── money_test.go
+├── runbooks/
+├── security/
+│   ├── policies/
+│   ├── sbom/
+│   ├── supply-chain/
+│   └── threat-models/
+├── testing/
+│   ├── chaos/
+│   ├── contracts/
+│   ├── integration/
+│   └── load/
 ├── Makefile
 ├── go.mod
 └── README.md
-```
 
-## Currency and country scope
+Development Status
 
-The currency package currently accepts these codes:
+This is an actively evolving engineering project.
 
-| Code | Currency |
-|---|---|
-| SEK | Swedish krona |
-| DKK | Danish krone |
-| EUR | Euro |
-| CHF | Swiss franc |
+The current implementation includes Go financial domain foundations, bank connector validation and mapping, service entrypoint foundations, PostgreSQL initial schema and automated Go verification.
 
-Currency parsing trims surrounding whitespace and normalizes letter case before validating the code. **NOK is not currently enabled** in `internal/currency`; it should only be listed as supported after implementation and tests are added.
+Infrastructure deployment, production persistence, external banking integrations, comprehensive observability and extended reliability suites remain subject to further implementation and verification.
 
-Country coverage and currency support are separate concepts. The presence of a country package does not imply live payment-rail connectivity or regulatory coverage.
+Scope and Responsible Use
 
-## Engineering and verification
+This repository is an independent engineering project. It is not a licensed bank, regulated payment institution or production banking platform.
 
-The repository uses Go **1.26.4** and currently declares no third-party Go module dependencies.
+It does not establish live access to banking rails, authorization to handle customer funds, regulatory compliance or production readiness.
 
-### Local commands
-
-```bash
-# Format Go source
-make fmt
-
-# Static analysis
-make vet
-
-# Run tests
-make test
-
-# Run race-enabled tests
-make race
-
-# Build all packages
-make build
-
-# Run the complete local verification sequence
-make verify
-```
-
-The `verify` target and GitHub Actions workflow check:
-
-1. Go formatting (`gofmt`)
-2. Static analysis (`go vet ./...`)
-3. Race-enabled tests (`go test -race -count=1 ./...`)
-4. Package build (`go build ./...`)
-
-### Latest recorded CI evidence
-
-The GitHub Actions **Verify** workflow completed successfully for the repository's current recorded `main` commit at the time this README was prepared.
-
-- Workflow: [Verify](https://github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/actions/workflows/verify.yml)
-- Commit: [`c829455` — Add reconciliation core](https://github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/commit/c829455ad564c19263d6f9d1d41504bf33350ad3)
-- Run: [GitHub Actions run #58](https://github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/actions/runs/47892457170)
-- Result: **success** — formatting, vet, race tests and build steps passed in that run.
-
-CI status is time-dependent; the workflow badge above reflects the latest status reported by GitHub.
-
-## Integration testing strategy
-
-Integration tests are intended to verify component interactions and persistence behavior across the financial infrastructure. They will be introduced alongside the corresponding API, database and worker implementations.
-
-### Coverage areas
-
-- **API and domain flows:** exercise account, payment, settlement and reconciliation workflows across internal packages.
-- **Database and migrations:** verify PostgreSQL schema behavior, constraints and idempotency against versioned migrations.
-- **Background workers:** test ledger and reconciliation worker cycles, outbox delivery and graceful shutdown.
-
-### Test design practices
-
-- Keep integration tests isolated from one another and safe to run repeatedly.
-- Make test data, dependencies and execution order deterministic in both CI and local runs.
-- Verify observable outcomes and persistence state rather than relying only on implementation details.
-- Keep external services out of the default test path; use controlled test dependencies where required.
-
-> These are integration-testing guidelines. They do not indicate that PostgreSQL persistence, production workers or end-to-end integration suites are already implemented.
-
-## Planned architecture
-
-The following components are part of the intended direction. They are **planned**, not represented as completed services or deployment assets yet:
-
-- Service entrypoints: `cmd/banking-api`, `cmd/ledger-worker`, `cmd/reconciliation-worker`
-- Layered ledger boundaries: domain, application, infrastructure and ports
-- Bank connectors and external payment-rail adapters
-- PostgreSQL migrations and persistence adapters
-- OpenAPI contracts and API versioning
-- Terraform modules and environment configuration
-- Docker, Kubernetes and Helm deployment definitions
-- Security threat models, policy-as-code, SBOM and supply-chain attestations
-- Prometheus, Grafana, alerting and operational dashboards
-- Chaos testing, backup, recovery and SLO definitions
-- Integration, contract, property-based and performance test suites
-- Architecture decision records and operational documentation
-
-## Development roadmap
-
-| Stage | Focus | Status |
-|---|---|---|
-| 1 | Go module, shared primitives and domain foundations | In progress |
-| 2 | Ledger invariants, accounting flows and reconciliation coverage | In progress |
-| 3 | Persistence ports, PostgreSQL adapters and migrations | Planned |
-| 4 | Banking API and background workers | Planned |
-| 5 | Security controls, observability and deployment automation | Planned |
-| 6 | Integration, reliability and performance validation | Planned |
-
-## Scope and responsible-use boundary
-
-This repository is an engineering project and learning implementation. It is **not** a licensed bank, payment institution, production banking platform, or a connection to live banking rails. No customer funds are handled. Regulatory, security, operational and country-specific requirements would need independent professional review before any real-world financial use.
+Any real-world financial deployment would require independent security, regulatory, legal and operational review.
 
 ---
 
