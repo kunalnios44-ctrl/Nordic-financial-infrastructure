@@ -13,7 +13,7 @@ const (
 	CodeConflict     Code = "CONFLICT"
 	CodeUnauthorized Code = "UNAUTHORIZED"
 	CodeForbidden    Code = "FORBIDDEN"
-	CodeInternal    Code = "INTERNAL"
+	CodeInternal     Code = "INTERNAL"
 )
 
 type Error struct {
