@@ -267,6 +267,25 @@ The GitHub Actions **Verify** workflow completed successfully for the repository
 
 CI status is time-dependent; the workflow badge above reflects the latest status reported by GitHub.
 
+## Integration testing strategy
+
+Integration tests are intended to verify component interactions and persistence behavior across the financial infrastructure. They will be introduced alongside the corresponding API, database and worker implementations.
+
+### Coverage areas
+
+- **API and domain flows:** exercise account, payment, settlement and reconciliation workflows across internal packages.
+- **Database and migrations:** verify PostgreSQL schema behavior, constraints and idempotency against versioned migrations.
+- **Background workers:** test ledger and reconciliation worker cycles, outbox delivery and graceful shutdown.
+
+### Test design practices
+
+- Keep integration tests isolated from one another and safe to run repeatedly.
+- Make test data, dependencies and execution order deterministic in both CI and local runs.
+- Verify observable outcomes and persistence state rather than relying only on implementation details.
+- Keep external services out of the default test path; use controlled test dependencies where required.
+
+> These are integration-testing guidelines. They do not indicate that PostgreSQL persistence, production workers or end-to-end integration suites are already implemented.
+
 ## Planned architecture
 
 The following components are part of the intended direction. They are **planned**, not represented as completed services or deployment assets yet:
