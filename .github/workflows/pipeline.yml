@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+env:
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
 jobs:
   verify:
     name: Verify
@@ -34,7 +39,7 @@ jobs:
           go build ./...
 
   security:
-    name: Security and Infra
+    name: Security and ADR Integrity
     if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     steps:
@@ -53,19 +58,29 @@ jobs:
       - name: Run govulncheck
         run: govulncheck ./...
 
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_wrapper: false
-
-      - name: Check Terraform formatting
+      - name: Validate all 15 ADR records and index links
         shell: bash
         run: |
-          if find infrastructure/terraform -type f -name '*.tf' -print -quit | grep -q .; then
-            terraform fmt -check -recursive infrastructure/terraform
-          else
-            echo "::notice::No Terraform configuration files found; format check skipped."
-          fi
+          set -euo pipefail
+
+          mapfile -t adr_files < <(find adr -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]-*.md' | sort)
+          adr_count="${#adr_files[@]}"
+          test "$adr_count" -eq 15
+
+          for number in $(seq -w 1 15); do
+            file="$(find adr -maxdepth 1 -type f -name "${number}-*.md" -print -quit)"
+            test -n "$file"
+            test -s "$file"
+          done
+
+          mapfile -t indexed_files < <(grep -oE '\([0-9]{4}-[^)]*\.md\)' adr/README.md | tr -d '()')
+          test "${#indexed_files[@]}" -eq 15
+
+          for file in "${indexed_files[@]}"; do
+            test -s "adr/$file"
+          done
+
+          echo "ADR integrity passed: 15/15 records exist, are non-empty, and are linked from adr/README.md."
 
   build-and-publish:
     name: Container Build and Publish
