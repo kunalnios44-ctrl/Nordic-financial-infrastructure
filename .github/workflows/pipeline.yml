@@ -64,11 +64,11 @@ jobs:
           set -euo pipefail
 
           mapfile -t adr_files < <(find adr -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]-*.md' | sort)
-          adr_count="${#adr_files[@]}"
-          test "$adr_count" -eq 15
+          test "${#adr_files[@]}" -eq 15
 
-          for number in $(seq -w 1 15); do
-            file="$(find adr -maxdepth 1 -type f -name "${number}-*.md" -print -quit)"
+          for number in $(seq 1 15); do
+            prefix="$(printf '%04d' "$number")"
+            file="$(find adr -maxdepth 1 -type f -name "${prefix}-*.md" -print -quit)"
             test -n "$file"
             test -s "$file"
           done
