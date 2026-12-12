@@ -8,6 +8,26 @@ Guidelines for recording structural and technical decisions in **Nordic Financia
 - Preserve historical reasoning so future engineers understand why constraints exist before changing them.
 - Keep architectural decisions traceable as the system evolves.
 
+## ADR Index
+
+| ID | Decision | Status | Date |
+|---|---|---|---|
+| [ADR-0001](0001-double-entry-ledger-and-outbox.md) | Double-Entry Ledger and Outbox | Accepted | 2026-12-12 |
+| [ADR-0002](0002-multi-currency-and-clearing-rails.md) | Multi-Currency Representation and Clearing Rails | Accepted | 2026-12-12 |
+| [ADR-0003](0003-idempotency-risk-compliance-and-auditability.md) | Idempotency, Risk, Compliance, and Auditability | Accepted | 2026-12-12 |
+| [ADR-0004](0004-deterministic-verification-and-observability.md) | Deterministic Verification and Runtime Observability | Accepted | 2026-12-12 |
+| [ADR-0005](0005-infrastructure-isolation-and-environment-boundaries.md) | Infrastructure Isolation and Environment Boundaries | Accepted | 2026-12-12 |
+| [ADR-0006](0006-currency-conversion-and-fx-auditing.md) | Currency Conversion and FX Rate Handling | Accepted | 2026-12-12 |
+| [ADR-0007](0007-reliability-targets-backup-and-recovery.md) | Reliability Targets, Backup, and Recovery Posture | Accepted | 2026-12-12 |
+| [ADR-0008](0008-layered-testing-and-contract-boundaries.md) | Testing and Contract Boundaries | Accepted | 2026-12-12 |
+| [ADR-0009](0009-jurisdiction-and-compliance-boundaries.md) | Jurisdiction and Compliance Boundaries | Accepted | 2026-12-12 |
+| [ADR-0010](0010-worker-execution-cadence-and-backpressure.md) | Worker Execution Cadence and Shutdown | Accepted | 2026-12-12 |
+| [ADR-0011](0011-database-schema-evolution-and-migration-discipline.md) | Database Schema Evolution and Migration Discipline | Accepted | 2026-12-12 |
+| [ADR-0012](0012-api-contract-and-error-semantics.md) | API Contract and Error Semantics | Accepted | 2026-12-12 |
+| [ADR-0013](0013-bank-connector-isolation-and-reconciliation.md) | Bank Connector Boundaries and Reconciliation | Accepted | 2026-12-12 |
+| [ADR-0014](0014-observability-and-structured-audit-telemetry.md) | Observability and Structured Audit Telemetry | Accepted | 2026-12-12 |
+| [ADR-0015](0015-deterministic-verification-and-release-readiness.md) | Deterministic Verification and Release Readiness | Accepted | 2026-12-12 |
+
 ## When to Create an ADR
 
 Create an ADR when a decision materially affects:
