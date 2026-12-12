@@ -1,17 +1,30 @@
-# 0010: Worker Execution Cadence, Retries, and Backpressure
+# ADR-0010: Worker Execution Cadence and Shutdown
 
-- **Status**: Accepted
+- **Status:** Accepted
+- **Date:** 2026-12-12
 
 ## Context
 
-Background workers (`cmd/ledger-worker`, `cmd/reconciliation-worker`) process outbox events, settlement updates, and reconciliation batches under variable load, transient upstream delays, and shutdown signals across `SE`, `DK`, `FI`, and `CH`.
+The repository provides two worker binaries. The ledger worker runs a ticker loop and logs timestamps; the reconciliation worker does the same for its cycle. The current callbacks are placeholders and do not invoke the outbox, ledger, bank connector or reconciliation packages. There is no implemented queue backpressure, bounded batch execution or retry policy in these command loops.
 
 ## Decision
 
-- Run worker loops with explicit tick intervals, bounded batch handling, and context cancellation (`SIGTERM`/`SIGINT`) for clean shutdown.
-- Keep outbox delivery (`internal/outbox`) and mutating handlers (`internal/idempotency`) idempotent so retries and partial batches do not corrupt balances.
+- Keep worker cadence configurable through `LEDGER_WORKER_INTERVAL` and `RECONCILIATION_WORKER_INTERVAL`, with positive parsed durations accepted and safe defaults otherwise.
+- Execute an initial callback before entering the ticker loop, then invoke it on each tick.
+- Use context cancellation from SIGINT/SIGTERM and stop the ticker on exit.
+- Describe the current binaries as lifecycle/timer scaffolding, not active financial processing workers.
+- Design batch limits, retry/backoff, queue pressure and idempotent processing separately before wiring real workloads.
 
 ## Consequences
 
-- Workers remain predictable under bursty traffic without unbounded memory or queue growth.
-- Operational runbooks and observability metrics can track worker lag and retry behavior cleanly.
+The loops have simple, testable cadence and shutdown behavior. They currently only log cycle timestamps; they do not consume or publish outbox events, post ledger entries or reconcile external statements. No throughput or backpressure guarantee follows from the ticker.
+
+## Alternatives considered
+
+- Busy loops were rejected in favor of a ticker.
+- Ignoring cancellation was rejected because it makes process shutdown unpredictable.
+- Claiming retries and bounded batch processing without code was rejected.
+
+## Evidence and revisit
+
+Implementation: `cmd/ledger-worker/main.go` and `cmd/reconciliation-worker/main.go`. Container selection: `infrastructure/docker/entrypoint.sh`. Revisit when worker callbacks execute real work and tests cover retries, duplicate delivery, batch limits and shutdown during processing.

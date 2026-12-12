@@ -1,30 +1,30 @@
-# 0008: Layered Testing and Contract Boundaries
+# ADR-0008: Testing and Contract Boundaries
 
-- **Status**: Accepted
+- **Status:** Accepted
+- **Date:** 2026-12-12
 
 ## Context
 
-The Nordic financial infrastructure must preserve correctness across domain logic, persistence, service integrations, and externally visible APIs. A single test layer cannot provide sufficient confidence: fast unit tests catch local regressions, while integration and contract tests verify interactions and compatibility at system boundaries. Concurrent execution, generated or varied inputs, and performance-sensitive paths introduce additional failure modes that must be tested deliberately.
-
-The system serves jurisdiction-specific financial workflows (SE, DK, FI, CH). Its API contracts must remain explicit so internal implementation changes do not silently alter client-facing behavior.
+The repository contains Go unit tests for domain rules, package behavior and selected concurrent operations. The CI workflow runs the package test suite with the race detector. An OpenAPI document exists, but the current HTTP server exposes only a health endpoint. The repository does not currently demonstrate separate database integration, consumer/provider contract or benchmark suites.
 
 ## Decision
 
-- Use **fast, deterministic unit tests** as the default feedback loop for domain rules and isolated components. Tests must avoid unnecessary network access, wall-clock dependencies, and shared mutable state.
-- Add **integration tests** for meaningful interactions between components, including persistence, transaction boundaries, idempotency, and service orchestration. Use controlled test dependencies and isolated test data.
-- Define **contract tests** at service and adapter boundaries to verify request/response shapes, required fields, error semantics, and compatibility expectations between consumers and providers.
-- Test **concurrency behavior** wherever operations may execute in parallel, including idempotent requests, shared state, and transaction-sensitive workflows. Use Go's race detector for Go packages where applicable; concurrency tests must assert observable invariants rather than rely on timing assumptions.
-- Use **property-based or table-driven testing** to exercise broad input spaces and domain invariants. Include boundary values, malformed inputs, duplicate operations, and jurisdiction-specific cases where relevant. Record reproducible seeds when the chosen test framework supports randomized generation.
-- Maintain a **performance test layer** for critical paths. Establish representative workloads and measurable baselines for latency, throughput, and resource use; treat performance thresholds as explicit, environment-aware guardrails rather than flaky unit-test assertions.
-- Treat **OpenAPI specifications as the API contract boundary**. Keep schemas, operation identifiers, validation rules, and documented error responses aligned with implemented handlers. Review contract changes as deliberate compatibility decisions and test the generated or published specification against the implementation.
-- Keep test layers independently runnable. The fast unit suite should remain suitable for frequent local and CI execution; slower integration, contract, concurrency, property, and performance suites may run in appropriately scoped CI stages.
-- Ensure failures are diagnosable: tests should identify the violated invariant or boundary and should not depend on execution order.
+- Keep deterministic package-level tests as the baseline for domain and utility behavior.
+- Use table-driven and explicit failure-case tests for invalid currencies, unbalanced entries, overflow, duplicate idempotency keys, invalid transitions and reconciliation mismatches.
+- Run `go test -race -count=1 ./...` in CI to detect races in the exercised test paths.
+- Treat the OpenAPI document as a specification artifact; do not claim it is generated from or contract-tested against all handlers.
+- Add integration, contract, property-based or performance suites only when their actual test code and CI invocation exist.
 
 ## Consequences
 
-- Fast deterministic tests provide short feedback cycles for routine changes.
-- Integration and contract coverage reduce the risk of regressions across persistence, adapters, services, and API consumers.
-- Concurrency and property testing improve confidence in retry-safe and invariant-preserving financial workflows.
-- Performance checks make critical-path regressions visible while avoiding brittle timing assertions in ordinary unit tests.
-- OpenAPI becomes a reviewable compatibility boundary, helping internal refactoring remain separate from externally observable API behavior.
-- Additional test layers increase CI execution and maintenance cost; suites must therefore remain focused, reproducible, and proportionate to the risk of the behavior they cover.
+Current tests provide useful confidence in isolated business rules and selected concurrency behavior. They do not establish production database behavior, live bank interoperability, end-to-end workflow correctness or performance capacity. Race detection covers only code paths exercised by tests.
+
+## Alternatives considered
+
+- Treating a passing unit suite as proof of full-system correctness was rejected.
+- Claiming integration or contract coverage from an OpenAPI file alone was rejected.
+- Using timing-sensitive assertions in ordinary unit tests without controlled conditions was rejected.
+
+## Evidence and revisit
+
+Tests: the 27 Go test files under `internal/` and `pkg/`, including `internal/domain/journal_entry_test.go`, `internal/ledger/service_test.go`, `internal/idempotency/store_test.go`, `internal/reconciliation/reconcile_test.go`, and `pkg/observability/observability_test.go`. Contract artifact: `api/openapi.yaml`. CI: `.github/workflows/pipeline.yml`. Revisit when database-backed integration tests, API contract tests and reproducible benchmarks are added.
