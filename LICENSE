@@ -1,19 +1,20 @@
 PROPRIETARY SOFTWARE — ALL RIGHTS RESERVED
-
 Copyright (c) 2026 Kunal Kashyap. All Rights Reserved.
-This repository is made publicly visible solely for educational review, security auditing, and portfolio evaluation purposes.
-
-NO LICENSE GRANTED FOR COMMERCIAL OR PRODUCTION USE
-
-Without a separate, signed Commercial Software License Agreement and full payment of the applicable license fee to Kunal Kashyap (the Copyright Holder), you are strictly prohibited from:
-1. Using, deploying, or running this software (in whole or in part) in any commercial, business, or production environment.
+CONFIDENTIAL & PROPRIETARY NOTICE
+This software, source code, architecture, and accompanying documentation ("Software") are the confidential and proprietary property of Kunal Kashyap ("Copyright Holder"). Unauthorized viewing, copying, or distribution is strictly prohibited.
+NO LICENSE GRANTED WITHOUT PAYMENT
+Without a valid Commercial License Agreement and full payment of the applicable license fee ($7,500 USD Standard / $15,000 USD Pro Bundle) to the Copyright Holder, you are strictly prohibited from:
+1. Using, deploying, or running this Software (in whole or in part) in any commercial, business, or production environment.
 2. Modifying, adapting, or creating derivative works for commercial distribution or internal company operations.
 3. Selling, sublicensing, redistributing, or packaging this code as part of another product or service.
-
+GRANT OF COMMERCIAL LICENSE (UPON FULL PAYMENT)
+Upon receipt of full payment, the Copyright Holder grants the Buyer a non-exclusive, non-transferable, perpetual license to deploy and use the Software solely for the Buyer's own internal business operations. All intellectual property rights remain exclusively with Kunal Kashyap.
+NO REFUNDS & LIMITATION OF LIABILITY
+1. NO REFUNDS: Due to the digital and irrevocable nature of source code delivery, all sales are final and strictly non-refundable once repository access or source code files are delivered.
+2. DISCLAIMER OF WARRANTY ("AS-IS"): THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+3. LIMITATION OF LIABILITY: IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY SERVER CRASHES, DATA LOSS, SYSTEM DOWNTIME, OR INDIRECT, INCIDENTAL, OR CONSEQUENTIAL BUSINESS DAMAGES ARISING OUT OF THE USE OR INABILITY TO USE THIS SOFTWARE. MAXIMUM LIABILITY SHALL NOT EXCEED THE LICENSE FEE PAID.
 HOW TO OBTAIN A COMMERCIAL LICENSE
-
-To purchase a Non-Exclusive Commercial License or an Exclusive IP Buyout for production or commercial use, contact the author directly:
+For Commercial Licensing, Enterprise Bundles, or IP Inquiries, contact:
 • Author: Kunal Kashyap
 • GitHub: https://github.com/kunalnios44-ctrl
-• Contact / Licensing Inquiries: [Your Email Address]
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+• Business Email: kunal.sec.eu@gmail.com
