@@ -1,20 +1,36 @@
-PROPRIETARY SOFTWARE — ALL RIGHTS RESERVED
-Copyright (c) 2026 Kunal Kashyap. All Rights Reserved.
-CONFIDENTIAL & PROPRIETARY NOTICE
-This software, source code, architecture, and accompanying documentation ("Software") are the confidential and proprietary property of Kunal Kashyap ("Copyright Holder"). Unauthorized viewing, copying, or distribution is strictly prohibited.
-NO LICENSE GRANTED WITHOUT PAYMENT
-Without a valid Commercial License Agreement and full payment of the applicable license fee ($7,500 USD Standard / $15,000 USD Pro Bundle) to the Copyright Holder, you are strictly prohibited from:
-1. Using, deploying, or running this Software (in whole or in part) in any commercial, business, or production environment.
-2. Modifying, adapting, or creating derivative works for commercial distribution or internal company operations.
-3. Selling, sublicensing, redistributing, or packaging this code as part of another product or service.
-GRANT OF COMMERCIAL LICENSE (UPON FULL PAYMENT)
-Upon receipt of full payment, the Copyright Holder grants the Buyer a non-exclusive, non-transferable, perpetual license to deploy and use the Software solely for the Buyer's own internal business operations. All intellectual property rights remain exclusively with Kunal Kashyap.
-NO REFUNDS & LIMITATION OF LIABILITY
-1. NO REFUNDS: Due to the digital and irrevocable nature of source code delivery, all sales are final and strictly non-refundable once repository access or source code files are delivered.
-2. DISCLAIMER OF WARRANTY ("AS-IS"): THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
-3. LIMITATION OF LIABILITY: IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY SERVER CRASHES, DATA LOSS, SYSTEM DOWNTIME, OR INDIRECT, INCIDENTAL, OR CONSEQUENTIAL BUSINESS DAMAGES ARISING OUT OF THE USE OR INABILITY TO USE THIS SOFTWARE. MAXIMUM LIABILITY SHALL NOT EXCEED THE LICENSE FEE PAID.
-HOW TO OBTAIN A COMMERCIAL LICENSE
-For Commercial Licensing, Enterprise Bundles, or IP Inquiries, contact:
-• Author: Kunal Kashyap
-• GitHub: https://github.com/kunalnios44-ctrl
-• Business Email: kunal.sec.eu@gmail.com
+PROPRIETARY COMMERCIAL SOFTWARE LICENSE
+
+Project: Nordic Financial Infrastructure
+
+Copyright (c) 2026 Kunal Kashyap.
+All Rights Reserved.
+
+1. OWNERSHIP
+
+The software, source code, architecture, documentation, and associated materials are protected by applicable intellectual property laws.
+
+2. LICENSE RESTRICTIONS
+
+No permission is granted to copy, redistribute, sublicense, sell, or commercially deploy this software without prior written authorization from the copyright holder.
+
+3. COMMERCIAL USE
+
+Commercial use, enterprise deployment, redistribution, modification, and sublicensing require a separate written commercial license agreement.
+
+4. REDISTRIBUTION
+
+Redistribution of the source code or modified versions without written permission is prohibited.
+
+5. WARRANTY DISCLAIMER
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, TO THE MAXIMUM EXTENT PERMITTED BY LAW.
+
+6. LIABILITY
+
+The copyright holder shall not be liable for damages arising from the use or inability to use this software, to the extent permitted by applicable law.
+
+7. RIGHTS RESERVED
+
+All rights not expressly granted in writing are reserved by the copyright holder.
+
+END OF LICENSE
