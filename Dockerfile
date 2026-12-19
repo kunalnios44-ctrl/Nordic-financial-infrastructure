@@ -8,6 +8,7 @@ COPY go.mod ./
 COPY . .
 
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/banking-api ./cmd/banking-api \
+    && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/platform-api ./cmd/platform-api \
     && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ledger-worker ./cmd/ledger-worker \
     && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/reconciliation-worker ./cmd/reconciliation-worker
 
@@ -24,7 +25,7 @@ COPY --chmod=0755 infrastructure/docker/entrypoint.sh /usr/local/bin/entrypoint.
 
 USER 65532:65532
 
-EXPOSE 8080
+EXPOSE 8080 8081
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

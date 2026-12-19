@@ -2,10 +2,10 @@ openapi: 3.0.3
 info:
   title: Nordic Financial Infrastructure API
   version: 0.1.0
-  description: Core banking and multi-currency ledger API for SE, DK, FI, and CH.
+  description: Core banking and platform service health endpoints.
 servers:
   - url: http://localhost:8080
-    description: Local banking-api server
+    description: Banking API or standalone Platform API
 paths:
   /healthz:
     get:
@@ -17,18 +17,27 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthResponse"
+                $ref: "#/components/schemas/ServiceStatus"
+  /readyz:
+    get:
+      summary: Service readiness check
+      operationId: getReadyz
+      responses:
+        "200":
+          description: Service is ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceStatus"
 components:
   schemas:
-    HealthResponse:
+    ServiceStatus:
       type: object
-      required:
-        - service
-        - status
+      required: [service, status]
       properties:
         service:
           type: string
-          example: banking-api
+          example: platform-api
         status:
           type: string
-          example: ok
+          enum: [ok, ready]

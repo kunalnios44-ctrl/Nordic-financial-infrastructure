@@ -7,6 +7,9 @@ case "$service" in
   banking-api)
     exec /app/banking-api
     ;;
+  platform-api)
+    exec /app/platform-api
+    ;;
   ledger-worker)
     exec /app/ledger-worker
     ;;
@@ -15,7 +18,7 @@ case "$service" in
     ;;
   *)
     echo "Unsupported service: $service" >&2
-    echo "Expected: banking-api, ledger-worker, or reconciliation-worker" >&2
+    echo "Expected: banking-api, platform-api, ledger-worker, or reconciliation-worker" >&2
     exit 64
     ;;
 esac
