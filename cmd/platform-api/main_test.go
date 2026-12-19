@@ -9,15 +9,15 @@ import (
 
 func TestHealthAndReadiness(t *testing.T) {
 	s := &server{}
-	for _, path := range []struct {
-		name string
+	for _, tc := range []struct {
+		path string
 		want string
 	}{
-		{name: "/healthz", want: "ok"},
-		{name: "/readyz", want: "ready"},
+		{path: "/healthz", want: "ok"},
+		{path: "/readyz", want: "ready"},
 	} {
-		t.Run(path.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodGet, path.name, nil)
+		t.Run(tc.path, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
 			rec := httptest.NewRecorder()
 			s.routes().ServeHTTP(rec, req)
 			if rec.Code != http.StatusOK {
@@ -30,7 +30,7 @@ func TestHealthAndReadiness(t *testing.T) {
 			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 				t.Fatalf("decode response: %v", err)
 			}
-			if got.Service != serviceName || got.Status != path.want {
+			if got.Service != serviceName || got.Status != tc.want {
 				t.Fatalf("response = %+v", got)
 			}
 		})
