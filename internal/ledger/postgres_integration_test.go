@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -140,4 +141,97 @@ func TestPostgresStoreIntegration(t *testing.T) {
 	if failedEntryCount != 0 {
 		t.Fatalf("failed journal entry persisted %d rows, want 0", failedEntryCount)
 	}
+	// Concurrent requests with the same journal ID must have exactly one
+	// winner. All losing requests must observe the durable duplicate boundary.
+	duplicateAmount, err := money.New(50, money.SEK)
+	if err != nil {
+		t.Fatal(err)
+	}
+	duplicateEntry, err := domain.NewJournalEntry(prefix+"-concurrent-duplicate", time.Now().UTC(), []domain.Posting{
+		{AccountID: sourceID, Direction: domain.Debit, Value: duplicateAmount},
+		{AccountID: destinationID, Direction: domain.Credit, Value: duplicateAmount},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const duplicateWorkers = 12
+	start := make(chan struct{})
+	errs := make(chan error, duplicateWorkers)
+	var workers sync.WaitGroup
+	for i := 0; i < duplicateWorkers; i++ {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			<-start
+			errs <- store.PostEntry(ctx, duplicateEntry)
+		}()
+	}
+	close(start)
+	workers.Wait()
+	close(errs)
+
+	successes, duplicates := 0, 0
+	for postErr := range errs {
+		switch {
+		case postErr == nil:
+			successes++
+		case errors.Is(postErr, ledger.ErrDuplicateEntryID):
+			duplicates++
+		default:
+			t.Errorf("concurrent duplicate post returned unexpected error: %v", postErr)
+		}
+	}
+	if successes != 1 || duplicates != duplicateWorkers-1 {
+		t.Fatalf("concurrent duplicate results: successes=%d duplicates=%d, want 1 and %d",
+			successes, duplicates, duplicateWorkers-1)
+	}
+
+	// Distinct concurrent transfers against the same accounts must not lose
+	// balance updates. Sorted row locking plus serializable retries protects
+	// the final balances.
+	const transferWorkers = 8
+	transferAmount, err := money.New(10, money.SEK)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start = make(chan struct{})
+	errs = make(chan error, transferWorkers)
+	for i := 0; i < transferWorkers; i++ {
+		workers.Add(1)
+		entry, entryErr := domain.NewJournalEntry(fmt.Sprintf("%s-concurrent-%d", prefix, i), time.Now().UTC(), []domain.Posting{
+			{AccountID: sourceID, Direction: domain.Debit, Value: transferAmount},
+			{AccountID: destinationID, Direction: domain.Credit, Value: transferAmount},
+		})
+		if entryErr != nil {
+			t.Fatal(entryErr)
+		}
+		go func(entry domain.JournalEntry) {
+			defer workers.Done()
+			<-start
+			errs <- store.PostEntry(ctx, entry)
+		}(entry)
+	}
+	close(start)
+	workers.Wait()
+	close(errs)
+	for postErr := range errs {
+		if postErr != nil {
+			t.Errorf("concurrent distinct transfer failed: %v", postErr)
+		}
+	}
+
+	gotSource, err = store.Account(ctx, sourceID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotDestination, err = store.Account(ctx, destinationID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotSource.Balance.Amount() != 570 || gotDestination.Balance.Amount() != 630 {
+		t.Fatalf("balances after concurrent transfers = source:%d destination:%d, want 570 and 630",
+			gotSource.Balance.Amount(), gotDestination.Balance.Amount())
+	}
+
 }
