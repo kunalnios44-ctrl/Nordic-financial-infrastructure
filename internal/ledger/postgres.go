@@ -6,7 +6,6 @@ import (
 	"errors"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/domain"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/pkg/account"
@@ -37,8 +36,11 @@ func (s *PostgresStore) RegisterAccount(ctx context.Context, acct account.Accoun
 	if strings.TrimSpace(acct.ID) == "" {
 		return account.ErrEmptyAccountID
 	}
-	if acct.Balance.Currency() != acct.Currency || acct.Balance.Amount() < 0 {
+	if acct.Balance.Currency() != acct.Currency {
 		return money.ErrCurrencyMismatch
+	}
+	if acct.Balance.Amount() < 0 {
+		return account.ErrNonPositive
 	}
 	if acct.Status == "" {
 		acct.Status = account.StatusActive
@@ -62,7 +64,7 @@ func (s *PostgresStore) Account(ctx context.Context, id string) (account.Account
 	var accountID, currency, status string
 	var balance int64
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, currency, status, balance_minor FROM accounts WHERE id = $1`, strings.TrimSpace(id),
+		"SELECT id, currency, status, balance_minor FROM accounts WHERE id = $1", strings.TrimSpace(id),
 	).Scan(&accountID, &currency, &status, &balance)
 	if errors.Is(err, sql.ErrNoRows) {
 		return account.Account{}, ErrAccountNotFound
@@ -97,7 +99,7 @@ func (s *PostgresStore) PostEntry(ctx context.Context, entry domain.JournalEntry
 	defer func() { _ = tx.Rollback() }()
 
 	_, err = tx.ExecContext(ctx,
-		`INSERT INTO journal_entries (id, currency, posted_at) VALUES ($1, $2, $3)`,
+		"INSERT INTO journal_entries (id, currency, posted_at) VALUES ($1, $2, $3)",
 		validated.ID, string(validated.Postings[0].Value.Currency()), validated.RecordedAt,
 	)
 	if isPostgresUniqueViolation(err) {
@@ -107,8 +109,6 @@ func (s *PostgresStore) PostEntry(ctx context.Context, entry domain.JournalEntry
 		return err
 	}
 
-	// Lock account rows in a stable order to reduce deadlocks between entries
-	// that touch the same accounts in different posting orders.
 	ids := make([]string, 0, len(validated.Postings))
 	seen := make(map[string]struct{}, len(validated.Postings))
 	for _, posting := range validated.Postings {
@@ -124,7 +124,7 @@ func (s *PostgresStore) PostEntry(ctx context.Context, entry domain.JournalEntry
 		var currency, status string
 		var balance int64
 		err = tx.QueryRowContext(ctx,
-			`SELECT currency, status, balance_minor FROM accounts WHERE id = $1 FOR UPDATE`, id,
+			"SELECT currency, status, balance_minor FROM accounts WHERE id = $1 FOR UPDATE", id,
 		).Scan(&currency, &status, &balance)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrAccountNotFound
@@ -156,9 +156,8 @@ func (s *PostgresStore) PostEntry(ctx context.Context, entry domain.JournalEntry
 			return err
 		}
 		staged[posting.AccountID] = current
-
 		_, err = tx.ExecContext(ctx,
-			`INSERT INTO journal_lines (entry_id, account_id, side, amount_minor) VALUES ($1, $2, $3, $4)`,
+			"INSERT INTO journal_lines (entry_id, account_id, side, amount_minor) VALUES ($1, $2, $3, $4)",
 			validated.ID, posting.AccountID, string(posting.Direction), posting.Value.Amount(),
 		)
 		if err != nil {
@@ -169,7 +168,7 @@ func (s *PostgresStore) PostEntry(ctx context.Context, entry domain.JournalEntry
 	for _, id := range ids {
 		current := staged[id]
 		result, updateErr := tx.ExecContext(ctx,
-			`UPDATE accounts SET balance_minor = $1, updated_at = NOW() WHERE id = $2`,
+			"UPDATE accounts SET balance_minor = $1, updated_at = NOW() WHERE id = $2",
 			current.Balance.Amount(), id,
 		)
 		if updateErr != nil {
@@ -183,11 +182,9 @@ func (s *PostgresStore) PostEntry(ctx context.Context, entry domain.JournalEntry
 			return ErrAccountNotFound
 		}
 	}
-
 	return tx.Commit()
 }
 
-// postgresStateError is implemented by common PostgreSQL drivers such as pgx.
 type postgresStateError interface {
 	SQLState() string
 }
@@ -196,6 +193,3 @@ func isPostgresUniqueViolation(err error) bool {
 	var stateErr postgresStateError
 	return errors.As(err, &stateErr) && stateErr.SQLState() == "23505"
 }
-
-// Keep time imported in this file's public API documentation examples stable.
-var _ = time.UTC
