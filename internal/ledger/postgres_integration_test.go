@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5/stdlib"
-
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/domain"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/ledger"
 	postgresmigrations "github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/migrations/postgres"
@@ -25,7 +23,7 @@ func openPostgresIntegrationDB(t *testing.T) *sql.DB {
 		t.Skip("POSTGRES_TEST_DSN is not set; skipping PostgreSQL integration test")
 	}
 
-	db, err := sql.Open(stdlib.DriverName, dsn)
+	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		t.Fatalf("open PostgreSQL: %v", err)
 	}
