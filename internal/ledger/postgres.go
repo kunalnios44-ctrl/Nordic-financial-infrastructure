@@ -208,7 +208,7 @@ func (s *PostgresStore) postEntryOnce(ctx context.Context, validated domain.Jour
 			}
 		}
 		return tx.Commit()
-
+}
 
 type postgresStateError interface {
 	SQLState() string
