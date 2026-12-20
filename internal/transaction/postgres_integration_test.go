@@ -12,8 +12,8 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	postgresmigrations "github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/migrations/postgres"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/transaction"
+	postgresmigrations "github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/migrations/postgres"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/pkg/money"
 )
 
