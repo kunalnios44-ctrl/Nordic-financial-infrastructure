@@ -30,6 +30,7 @@ type Payment struct {
 	CreatedAt    time.Time
 	Status       Status
 	RejectReason string
+	SettledAt    *time.Time
 }
 
 func New(id, txID string, amountMinor int64, currency string, createdAt time.Time) (Payment, error) {
@@ -37,28 +38,20 @@ func New(id, txID string, amountMinor int64, currency string, createdAt time.Tim
 	if trimmedID == "" {
 		return Payment{}, ErrEmptyPaymentID
 	}
-
 	trimmedTx := strings.TrimSpace(txID)
 	if trimmedTx == "" {
 		return Payment{}, ErrEmptyReference
 	}
-
 	if amountMinor <= 0 {
 		return Payment{}, ErrInvalidAmount
 	}
-
 	curr := strings.ToUpper(strings.TrimSpace(currency))
 	if curr == "" {
 		return Payment{}, ErrEmptyCurrency
 	}
-
 	return Payment{
-		ID:          trimmedID,
-		TxID:        trimmedTx,
-		AmountMinor: amountMinor,
-		Currency:    curr,
-		CreatedAt:   createdAt.UTC(),
-		Status:      StatusInitiated,
+		ID: trimmedID, TxID: trimmedTx, AmountMinor: amountMinor,
+		Currency: curr, CreatedAt: createdAt.UTC(), Status: StatusInitiated,
 	}, nil
 }
 
@@ -67,6 +60,8 @@ func (p *Payment) Settle() error {
 		return ErrPaymentFinalized
 	}
 	p.Status = StatusSettled
+	now := time.Now().UTC()
+	p.SettledAt = &now
 	return nil
 }
 
