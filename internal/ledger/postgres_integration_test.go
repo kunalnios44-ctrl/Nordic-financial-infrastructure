@@ -235,3 +235,103 @@ func TestPostgresStoreIntegration(t *testing.T) {
 	}
 
 }
+
+
+// TestPostgresStoreSurvivesDatabaseConnectionRestart verifies that account
+// balances and journal records are read back from PostgreSQL through a fresh
+// database connection, rather than relying on process-local state.
+func TestPostgresStoreSurvivesDatabaseConnectionRestart(t *testing.T) {
+	db := openPostgresIntegrationDB(t)
+	dsn := os.Getenv("POSTGRES_TEST_DSN")
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	store, err := ledger.NewPostgresStore(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	prefix := fmt.Sprintf("restart-it-%d", time.Now().UnixNano())
+	sourceID, destinationID := prefix+"-source", prefix+"-destination"
+	source, err := account.New(sourceID, money.SEK, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	destination, err := account.New(destinationID, money.SEK, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.RegisterAccount(ctx, source); err != nil {
+		t.Fatalf("register source account: %v", err)
+	}
+	if err := store.RegisterAccount(ctx, destination); err != nil {
+		t.Fatalf("register destination account: %v", err)
+	}
+
+	amount, err := money.New(125, money.SEK)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry, err := domain.NewJournalEntry(prefix+"-transfer", time.Now().UTC(), []domain.Posting{
+		{AccountID: sourceID, Direction: domain.Debit, Value: amount},
+		{AccountID: destinationID, Direction: domain.Credit, Value: amount},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.PostEntry(ctx, entry); err != nil {
+		t.Fatalf("post entry before reconnect: %v", err)
+	}
+
+	if err := db.Close(); err != nil {
+		t.Fatalf("close original database connection: %v", err)
+	}
+
+	reopenedDB, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatalf("open fresh PostgreSQL connection: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = reopenedDB.ExecContext(context.Background(),
+			"DELETE FROM journal_entries WHERE id = $1", entry.ID)
+		_, _ = reopenedDB.ExecContext(context.Background(),
+			"DELETE FROM accounts WHERE id IN ($1, $2)", sourceID, destinationID)
+		_ = reopenedDB.Close()
+	})
+	if err := reopenedDB.PingContext(ctx); err != nil {
+		t.Fatalf("ping fresh PostgreSQL connection: %v", err)
+	}
+
+	reopenedStore, err := ledger.NewPostgresStore(reopenedDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotSource, err := reopenedStore.Account(ctx, sourceID)
+	if err != nil {
+		t.Fatalf("read source account after reconnect: %v", err)
+	}
+	gotDestination, err := reopenedStore.Account(ctx, destinationID)
+	if err != nil {
+		t.Fatalf("read destination account after reconnect: %v", err)
+	}
+	if gotSource.Balance.Amount() != 875 || gotDestination.Balance.Amount() != 125 {
+		t.Fatalf("balances after reconnect = source:%d destination:%d, want 875 and 125",
+			gotSource.Balance.Amount(), gotDestination.Balance.Amount())
+	}
+
+	var entryCount, lineCount int
+	if err := reopenedDB.QueryRowContext(ctx,
+		"SELECT COUNT(*) FROM journal_entries WHERE id = $1", entry.ID,
+	).Scan(&entryCount); err != nil {
+		t.Fatalf("read journal entry after reconnect: %v", err)
+	}
+	if err := reopenedDB.QueryRowContext(ctx,
+		"SELECT COUNT(*) FROM journal_lines WHERE entry_id = $1", entry.ID,
+	).Scan(&lineCount); err != nil {
+		t.Fatalf("read journal lines after reconnect: %v", err)
+	}
+	if entryCount != 1 || lineCount != 2 {
+		t.Fatalf("persisted journal records after reconnect = entries:%d lines:%d, want 1 and 2",
+			entryCount, lineCount)
+	}
+}
