@@ -42,7 +42,7 @@ func (s *PostgresStore) EnqueueTx(ctx context.Context, tx *sql.Tx, id, topic, pa
 	}
 	ev := Event{ID: id, Topic: topic, Payload: payload, CreatedAt: createdAt.UTC(), Status: StatusPending}
 	_, err := tx.ExecContext(ctx, `INSERT INTO outbox_events
-		(id, topic, payload, status, created_at) VALUES ($1, $2, $3, 'PENDING', $4)`,
+		(id, event_type, topic, payload, status, created_at) VALUES ($1, $2, $2, $3, 'PENDING', $4)`,
 		ev.ID, ev.Topic, ev.Payload, ev.CreatedAt)
 	return ev, err
 }

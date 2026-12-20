@@ -229,7 +229,7 @@ func (s *PostgresStore) postEntryOnce(ctx context.Context, validated domain.Jour
 	}
 	if event != nil {
 		_, err = tx.ExecContext(ctx, `INSERT INTO outbox_events
-			(id, topic, payload, status, created_at) VALUES ($1, $2, $3, 'PENDING', $4)`,
+			(id, event_type, topic, payload, status, created_at) VALUES ($1, $2, $2, $3, 'PENDING', $4)`,
 			event.ID, event.Topic, event.Payload, event.CreatedAt.UTC())
 		if isPostgresUniqueViolation(err) {
 			return errors.New("outbox event id already exists")
