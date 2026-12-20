@@ -9,9 +9,9 @@ import (
 )
 
 var (
-	ErrNilDatabase        = errors.New("postgres database handle is nil")
-	ErrPaymentNotFound    = errors.New("payment not found")
-	ErrDuplicatePaymentID = errors.New("payment id already exists")
+	ErrNilDatabase         = errors.New("postgres database handle is nil")
+	ErrPaymentNotFound     = errors.New("payment not found")
+	ErrDuplicatePaymentID  = errors.New("payment id already exists")
 	ErrInvalidPaymentState = errors.New("new payment must be in INITIATED state")
 )
 
