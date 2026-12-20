@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
+
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/domain"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/ledger"
 	postgresmigrations "github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/migrations/postgres"
