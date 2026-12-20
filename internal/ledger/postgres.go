@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/domain"
+	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/outbox"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/pkg/account"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/pkg/money"
 )
@@ -84,6 +85,22 @@ func (s *PostgresStore) Account(ctx context.Context, id string) (account.Account
 // account balances. PostgreSQL's primary key on journal_entries.id is the
 // durable idempotency boundary, including concurrent requests and restarts.
 func (s *PostgresStore) PostEntry(ctx context.Context, entry domain.JournalEntry) error {
+	return s.postEntry(ctx, entry, nil)
+}
+
+// PostEntryWithEvent commits the journal entry, account balance changes, and
+// outbox event in one PostgreSQL transaction. A rollback leaves all three unchanged.
+func (s *PostgresStore) PostEntryWithEvent(ctx context.Context, entry domain.JournalEntry, event outbox.Event) error {
+	if strings.TrimSpace(event.ID) == "" || strings.TrimSpace(event.Topic) == "" || strings.TrimSpace(event.Payload) == "" {
+		return errors.New("outbox event id, topic, and payload are required")
+	}
+	if event.CreatedAt.IsZero() {
+		event.CreatedAt = time.Now().UTC()
+	}
+	return s.postEntry(ctx, entry, &event)
+}
+
+func (s *PostgresStore) postEntry(ctx context.Context, entry domain.JournalEntry, event *outbox.Event) error {
 	entry.ID = strings.TrimSpace(entry.ID)
 	if entry.ID == "" {
 		return ErrEmptyJournalEntry
@@ -94,7 +111,7 @@ func (s *PostgresStore) PostEntry(ctx context.Context, entry domain.JournalEntry
 	}
 
 	for attempt := 0; ; attempt++ {
-		err = s.postEntryOnce(ctx, validated)
+		err = s.postEntryOnce(ctx, validated, event)
 		if !isPostgresRetryableTransactionError(err) || attempt >= maxPostgresTransactionRetries-1 {
 			return err
 		}
@@ -119,7 +136,7 @@ func (s *PostgresStore) PostEntry(ctx context.Context, entry domain.JournalEntry
 
 const maxPostgresTransactionRetries = 5
 
-func (s *PostgresStore) postEntryOnce(ctx context.Context, validated domain.JournalEntry) error {
+func (s *PostgresStore) postEntryOnce(ctx context.Context, validated domain.JournalEntry, event *outbox.Event) error {
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
 	if err != nil {
 		return err
@@ -208,6 +225,17 @@ func (s *PostgresStore) postEntryOnce(ctx context.Context, validated domain.Jour
 		}
 		if affected != 1 {
 			return ErrAccountNotFound
+		}
+	}
+	if event != nil {
+		_, err = tx.ExecContext(ctx, `INSERT INTO outbox_events
+			(id, topic, payload, status, created_at) VALUES ($1, $2, $3, 'PENDING', $4)`,
+			event.ID, event.Topic, event.Payload, event.CreatedAt.UTC())
+		if isPostgresUniqueViolation(err) {
+			return errors.New("outbox event id already exists")
+		}
+		if err != nil {
+			return err
 		}
 	}
 	return tx.Commit()
