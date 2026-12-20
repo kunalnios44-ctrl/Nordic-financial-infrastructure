@@ -236,7 +236,6 @@ func TestPostgresStoreIntegration(t *testing.T) {
 
 }
 
-
 // TestPostgresStoreSurvivesDatabaseConnectionRestart verifies that account
 // balances and journal records are read back from PostgreSQL through a fresh
 // database connection, rather than relying on process-local state.
