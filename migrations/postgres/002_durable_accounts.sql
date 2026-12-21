@@ -29,3 +29,9 @@ CREATE INDEX IF NOT EXISTS idx_journal_entries_posted_at
     ON journal_entries(posted_at);
 CREATE INDEX IF NOT EXISTS idx_journal_lines_account_id
     ON journal_lines(account_id);
+
+-- Preserve initial funds separately so reconciliation includes opening balances.
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS opening_balance_minor BIGINT;
+UPDATE accounts SET opening_balance_minor = balance_minor WHERE opening_balance_minor IS NULL;
+ALTER TABLE accounts ALTER COLUMN opening_balance_minor SET DEFAULT 0;
+ALTER TABLE accounts ALTER COLUMN opening_balance_minor SET NOT NULL;
