@@ -52,7 +52,37 @@ func NewPostgresStore(db *sql.DB) (*PostgresStore, error) {
 
 // Transfer commits the payment, transaction, balanced journal, account balances,
 // and outbox event together. A failed statement rolls back every write.
+const maxTransferAttempts = 4
+
+// Transfer retries the complete transaction after PostgreSQL serialization
+// failures and deadlocks. Every attempt starts a fresh transaction.
 func (s *PostgresStore) Transfer(ctx context.Context, request Request) error {
+	if request.CreatedAt.IsZero() { request.CreatedAt = time.Now().UTC() }
+	for attempt := 1; attempt <= maxTransferAttempts; attempt++ {
+		err := s.transferOnce(ctx, request)
+		if err == nil { return nil }
+		if !isRetryableTransactionError(err) || attempt == maxTransferAttempts { return err }
+		timer := time.NewTimer(time.Duration(1<<(attempt-1)) * 10 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			if !timer.Stop() { <-timer.C }
+			return fmt.Errorf("retry payment transfer: %w", ctx.Err())
+		case <-timer.C:
+		}
+	}
+	return errors.New("payment transfer retry limit reached")
+}
+
+func isRetryableTransactionError(err error) bool {
+	var stateError interface{ SQLState() string }
+	if !errors.As(err, &stateError) { return false }
+	switch stateError.SQLState() {
+	case "40001", "40P01": return true
+	default: return false
+	}
+}
+
+func (s *PostgresStore) transferOnce(ctx context.Context, request Request) error {
 	r, entry, err := validate(request)
 	if err != nil {
 		return err

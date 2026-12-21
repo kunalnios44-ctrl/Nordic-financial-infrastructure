@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -175,5 +176,70 @@ func TestTransferRollsBackWhenSourceHasInsufficientFunds(t *testing.T) {
 		if count != 0 {
 			t.Fatalf("failed transfer left %d rows for query %q", count, query)
 		}
+	}
+}
+
+ 
+// Opposite-direction transfers must acquire account locks consistently and
+// preserve the combined balance under concurrent load.
+func TestTransferConcurrentOppositeDirections(t *testing.T) {
+	db := openPaymentFlowDB(t)
+	store, err := paymentflow.NewPostgresStore(db)
+	if err != nil { t.Fatal(err) }
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	prefix := fmt.Sprintf("payment-flow-concurrent-%d", time.Now().UnixNano())
+	accountA, accountB := prefix+"-a", prefix+"-b"
+	_, err = db.ExecContext(ctx, `INSERT INTO accounts (id, currency, status, balance_minor)
+		VALUES ($1, 'SEK', 'ACTIVE', 10000), ($2, 'SEK', 'ACTIVE', 10000)`, accountA, accountB)
+	if err != nil { t.Fatalf("insert concurrent test accounts: %v", err) }
+	const transfers = 12
+	requests := make([]paymentflow.Request, transfers)
+	for i := range requests {
+		from, to := accountA, accountB
+		if i%2 == 1 { from, to = accountB, accountA }
+		id := fmt.Sprintf("%s-%02d", prefix, i)
+		requests[i] = paymentflow.Request{
+			PaymentID: id+"-payment", TransactionID: id+"-transaction",
+			JournalEntryID: id+"-journal", OutboxEventID: id+"-event",
+			FromAccountID: from, ToAccountID: to, AmountMinor: 100,
+			Currency: money.SEK, CreatedAt: time.Now().UTC(),
+		}
+	}
+	t.Cleanup(func() {
+		for _, request := range requests {
+			_, _ = db.ExecContext(context.Background(), "DELETE FROM outbox_events WHERE id = $1", request.OutboxEventID)
+			_, _ = db.ExecContext(context.Background(), "DELETE FROM journal_entries WHERE id = $1", request.JournalEntryID)
+			_, _ = db.ExecContext(context.Background(), "DELETE FROM payments WHERE id = $1", request.PaymentID)
+			_, _ = db.ExecContext(context.Background(), "DELETE FROM transactions WHERE id = $1", request.TransactionID)
+		}
+		_, _ = db.ExecContext(context.Background(), "DELETE FROM accounts WHERE id IN ($1, $2)", accountA, accountB)
+	})
+	start := make(chan struct{})
+	errs := make([]error, transfers)
+	var wg sync.WaitGroup
+	wg.Add(transfers)
+	for i := range requests {
+		go func(index int) {
+			defer wg.Done()
+			<-start
+			errs[index] = store.Transfer(ctx, requests[index])
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+	for i, transferErr := range errs {
+		if transferErr != nil { t.Errorf("concurrent transfer %d failed: %v", i, transferErr) }
+	}
+	var balanceA, balanceB int64
+	if err := db.QueryRowContext(ctx, "SELECT balance_minor FROM accounts WHERE id = $1", accountA).Scan(&balanceA); err != nil { t.Fatal(err) }
+	if err := db.QueryRowContext(ctx, "SELECT balance_minor FROM accounts WHERE id = $1", accountB).Scan(&balanceB); err != nil { t.Fatal(err) }
+	if balanceA+balanceB != 20000 { t.Fatalf("combined balances = %d, want 20000", balanceA+balanceB) }
+	var payments, journals, events int
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM payments WHERE id LIKE $1", prefix+"-%").Scan(&payments); err != nil { t.Fatal(err) }
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM journal_entries WHERE id LIKE $1", prefix+"-%").Scan(&journals); err != nil { t.Fatal(err) }
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM outbox_events WHERE id LIKE $1", prefix+"-%").Scan(&events); err != nil { t.Fatal(err) }
+	if payments != transfers || journals != transfers || events != transfers {
+		t.Fatalf("payments=%d journals=%d outbox=%d; want %d each", payments, journals, events, transfers)
 	}
 }
