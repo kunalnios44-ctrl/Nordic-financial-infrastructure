@@ -18,10 +18,10 @@ import (
 )
 
 var (
-	ErrNilDatabase = errors.New("payment flow database is nil")
+	ErrNilDatabase    = errors.New("payment flow database is nil")
 	ErrInvalidRequest = errors.New("payment flow identifiers and account references are required")
-	ErrSameAccount = errors.New("source and destination accounts must differ")
-	ErrInvalidAmount = errors.New("payment amount must be positive")
+	ErrSameAccount    = errors.New("source and destination accounts must differ")
+	ErrInvalidAmount  = errors.New("payment amount must be positive")
 )
 
 // Request describes an internal, same-currency account transfer. All identifiers
@@ -163,14 +163,14 @@ func (s *PostgresStore) Transfer(ctx context.Context, request Request) error {
 	}
 
 	payload, err := json.Marshal(struct {
-		EventID       string `json:"event_id"`
-		PaymentID     string `json:"payment_id"`
-		TransactionID string `json:"transaction_id"`
+		EventID        string `json:"event_id"`
+		PaymentID      string `json:"payment_id"`
+		TransactionID  string `json:"transaction_id"`
 		JournalEntryID string `json:"journal_entry_id"`
-		AmountMinor   int64  `json:"amount_minor"`
-		Currency      string `json:"currency"`
-		FromAccountID string `json:"from_account_id"`
-		ToAccountID   string `json:"to_account_id"`
+		AmountMinor    int64  `json:"amount_minor"`
+		Currency       string `json:"currency"`
+		FromAccountID  string `json:"from_account_id"`
+		ToAccountID    string `json:"to_account_id"`
 	}{
 		EventID: r.OutboxEventID, PaymentID: r.PaymentID, TransactionID: r.TransactionID,
 		JournalEntryID: r.JournalEntryID, AmountMinor: r.AmountMinor, Currency: string(r.Currency),
