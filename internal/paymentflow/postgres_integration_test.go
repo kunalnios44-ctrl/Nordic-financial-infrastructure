@@ -49,7 +49,7 @@ func TestTransferCommitsAllRecordsAndRejectsReplay(t *testing.T) {
 	defer cancel()
 
 	prefix := fmt.Sprintf("payment-flow-%d", time.Now().UnixNano())
-	sourceID, destinationID := prefix+"-source", prefix+"-destination"
+	sourceID, destinationID := prefix +"-source", prefix +"-destination"
 	source, err := account.New(sourceID, money.SEK, 5000)
 	if err != nil {
 		t.Fatal(err)
@@ -66,8 +66,8 @@ func TestTransferCommitsAllRecordsAndRejectsReplay(t *testing.T) {
 		t.Fatalf("insert test accounts: %v", err)
 	}
 	request := paymentflow.Request{
-		PaymentID: prefix+"-payment", TransactionID: prefix+"-transaction",
-		JournalEntryID: prefix+"-journal", OutboxEventID: prefix+"-event",
+		PaymentID: prefix +"-payment", TransactionID: prefix +"-transaction",
+		JournalEntryID: prefix +"-journal", OutboxEventID: prefix +"-event",
 		FromAccountID: sourceID, ToAccountID: destinationID,
 		AmountMinor: 1250, Currency: money.SEK, CreatedAt: time.Now().UTC(),
 	}
@@ -129,15 +129,15 @@ func TestTransferRollsBackWhenSourceHasInsufficientFunds(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	prefix := fmt.Sprintf("payment-flow-rollback-%d", time.Now().UnixNano())
-	sourceID, destinationID := prefix+"-source", prefix+"-destination"
+	sourceID, destinationID := prefix +"-source", prefix +"-destination"
 	_, err = db.ExecContext(ctx, `INSERT INTO accounts (id, currency, status, balance_minor)
 		VALUES ($1, 'SEK', 'ACTIVE', 100), ($2, 'SEK', 'ACTIVE', 0)`, sourceID, destinationID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	request := paymentflow.Request{
-		PaymentID: prefix+"-payment", TransactionID: prefix+"-transaction",
-		JournalEntryID: prefix+"-journal", OutboxEventID: prefix+"-event",
+		PaymentID: prefix +"-payment", TransactionID: prefix +"-transaction",
+		JournalEntryID: prefix +"-journal", OutboxEventID: prefix +"-event",
 		FromAccountID: sourceID, ToAccountID: destinationID,
 		AmountMinor: 200, Currency: money.SEK, CreatedAt: time.Now().UTC(),
 	}
