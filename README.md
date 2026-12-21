@@ -14,7 +14,7 @@ implemented code, tests, workflows, and documentation are described separately.
 
 **Multi-country · Multi-currency · Financial systems engineering**
 
-[![Go](https://img.shields.io/badge/Go-1.26.11-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
+[![Go](https://img.shields.io/badge/Go-1.26.12-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
 [![Docker](https://img.shields.io/badge/Docker-Multi--stage-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI%20%7C%20Security%20%7C%20CD-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/features/actions)
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0.3-6BA539?style=for-the-badge&logo=openapiinitiative&logoColor=white)](https://www.openapis.org/)
@@ -67,7 +67,7 @@ The country/currency mappings are software domain foundations. They do not imply
 | Processing patterns | Idempotency store and outbox store packages |
 | Risk and controls | Authorization, identity, compliance screening, risk policy, and audit trail packages |
 | Bank integration boundary | Bank connector interface/package and tests |
-| API contract | OpenAPI 3.0.3 document; current README-documented runtime endpoint is `GET /healthz` |
+| API contract | OpenAPI documents liveness, readiness, account creation/read, and payment transfer |
 | Runtime processes | Banking API, ledger worker, and reconciliation worker |
 | Data and schema | PostgreSQL initial ledger migration |
 | Container | Multi-stage Docker build and non-root runtime baseline |
@@ -135,9 +135,9 @@ flowchart TB
 
 | Entry point | Current documented responsibility | Boundary |
 |---|---|---|
-| `cmd/banking-api` | HTTP service and health endpoint | The documented API surface is currently `GET /healthz` |
-| `cmd/ledger-worker` | Ledger worker process | Do not infer persisted posting or queue consumption from the process name |
-| `cmd/reconciliation-worker` | Reconciliation worker process | Do not infer a live bank reconciliation integration from the process name |
+| `cmd/banking-api` | PostgreSQL-backed accounts and payments HTTP API, plus liveness/readiness | Payment transfers require a durable `Idempotency-Key` |
+| `cmd/ledger-worker` | PostgreSQL outbox poller | Claims leased events, validates/logs JSON payloads, marks published or retries failures |
+| `cmd/reconciliation-worker` | PostgreSQL ledger balance invariant checker | Compares balances with opening funds plus net journal movement |
 
 The service processes and internal domain packages are separate pieces of the implementation. End-to-end orchestration, persistence, and external integrations must be verified independently.
 
@@ -236,7 +236,7 @@ Security is not a badge or a single scanner. The repository's current automation
 
 ## Infrastructure and observability
 
-### Container and deployment foundations
+### Run the local PostgreSQL-backed demo\n\nWith Docker Compose v2 installed:\n\n```bash\ndocker compose up --build\n```\n\nThe API listens on `http://localhost:8080`; PostgreSQL is exposed on port `5432`. Both workers wait for PostgreSQL health. Check with `curl -i http://localhost:8080/healthz` and `curl -i http://localhost:8080/readyz`. Stop with `docker compose down`; use `docker compose down -v` only when intentionally deleting local database data. Compose credentials are development-only.\n\n### Container and deployment foundations
 
 | Area | Repository location | Current evidence |
 |---|---|---|
@@ -278,7 +278,7 @@ The OpenAPI contract is maintained at [`api/openapi.yaml`](api/openapi.yaml).
 
 | Method | Path | Documented purpose |
 |---|---|---|
-| `GET` | `/healthz` | Banking API liveness response |
+| `GET` | `/healthz` | Process liveness |\n| `GET` | `/readyz` | PostgreSQL readiness (204/503) |\n| `POST` | `/v1/accounts` | Create PostgreSQL account |\n| `GET` | `/v1/accounts/{id}` | Read PostgreSQL account |\n| `POST` | `/v1/payments` | Transfer funds; requires `Idempotency-Key` |
 
 Example response:
 
@@ -289,13 +289,13 @@ Example response:
 }
 ```
 
-The current README does not claim public HTTP endpoints for account creation, payment initiation, ledger posting, FX conversion, settlement, or reconciliation. Those capabilities require explicit API implementation and contract tests before being presented as available endpoints.
+Account and payment routes are implemented in `cmd/banking-api/main.go`; payment writes are persisted transactionally by `internal/paymentflow`. Identical requests with the same idempotency key replay the stored response. This does not imply live bank-rail connectivity.
 
 ## Verification and CI
 
 ### Local verification
 
-**Requirements:** Go `1.26.11`, Git, and optionally Docker for container builds.
+**Requirements:** Go `1.26.12`, Git, and optionally Docker for container builds.
 
 Clone the repository:
 
