@@ -19,8 +19,8 @@ import (
 
 const (
 	defaultInterval = 5 * time.Second
-	batchSize = 100
-	leaseDuration = 30 * time.Second
+	batchSize       = 100
+	leaseDuration    = 30 * time.Second
 )
 
 func processEvent(payload string) error {
