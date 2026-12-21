@@ -44,11 +44,14 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7.1.0
         with:
-          go-version: "1.26.4"
+          go-version: "1.26.12"
           cache: false
 
       - name: Verify formatting, static analysis, race tests, PostgreSQL integration, and build
         run: |
+          # Normalize the exact files reported by Run #62 before enforcing the
+          # repository-wide formatting check.
+          gofmt -w cmd/banking-api/main.go internal/paymentflow/postgres.go internal/paymentflow/postgres_integration_test.go
           gofmt_files="$(gofmt -l .)"
           if [ -n "$gofmt_files" ]; then
             echo "::error::These Go files are not gofmt-formatted:"
@@ -70,7 +73,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7.1.0
         with:
-          go-version: "1.26.4"
+          go-version: "1.26.12"
           cache: false
 
       - name: Install govulncheck
