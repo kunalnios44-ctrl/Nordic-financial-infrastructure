@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nfi_user
+      POSTGRES_PASSWORD: nfi_password
+      POSTGRES_DB: nfi_ledger
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nfi_user -d nfi_ledger"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  banking-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://nfi_user:nfi_password@postgres:5432/nfi_ledger?sslmode=disable
+      BANKING_API_ADDR: ":8080"
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
