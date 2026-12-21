@@ -148,4 +148,38 @@ func TestBankingAPIHTTPPostgresAndIdempotency(t *testing.T) {
 	if sender.ID != sourceID || receiver.ID != destinationID {
 		t.Fatalf("GET account IDs = %q and %q, want %q and %q", sender.ID, receiver.ID, sourceID, destinationID)
 	}
+
+	// Verify the HTTP payment request committed every related PostgreSQL record.
+	var paymentStatus, transactionStatus string
+	if err := db.QueryRowContext(ctx, "SELECT status FROM payments WHERE id = $1", paymentID).Scan(&paymentStatus); err != nil {
+		t.Fatalf("read persisted payment status: %v", err)
+	}
+	if paymentStatus != "SETTLED" {
+		t.Errorf("persisted payment status=%q, want SETTLED", paymentStatus)
+	}
+	if err := db.QueryRowContext(ctx, "SELECT status FROM transactions WHERE id = $1", transactionID).Scan(&transactionStatus); err != nil {
+		t.Fatalf("read persisted transaction status: %v", err)
+	}
+	if transactionStatus != "COMPLETED" {
+		t.Errorf("persisted transaction status=%q, want COMPLETED", transactionStatus)
+	}
+
+	var journalLines int
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM journal_lines WHERE entry_id = $1", journalID).Scan(&journalLines); err != nil {
+		t.Fatalf("count persisted journal lines: %v", err)
+	}
+	if journalLines != 2 {
+		t.Errorf("persisted journal lines=%d, want 2", journalLines)
+	}
+
+	var outboxTopic, outboxStatus string
+	if err := db.QueryRowContext(ctx, "SELECT topic, status FROM outbox_events WHERE id = $1", eventID).Scan(&outboxTopic, &outboxStatus); err != nil {
+		t.Fatalf("read persisted outbox event: %v", err)
+	}
+	if outboxTopic == "" {
+		t.Error("persisted outbox topic is empty")
+	}
+	if outboxStatus != "PENDING" {
+		t.Errorf("persisted outbox status=%q, want PENDING", outboxStatus)
+	}
 }
