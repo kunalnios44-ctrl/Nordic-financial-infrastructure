@@ -15,8 +15,8 @@ import (
 
 const reconciliationQuery = `
 SELECT COUNT(*) AS account_count,
-       COUNT(*) FILTER (WHERE a.balance_minor <> COALESCE(j.net_balance_minor, 0)) AS mismatch_count,
-       COALESCE(SUM(a.balance_minor - COALESCE(j.net_balance_minor, 0)), 0) AS net_difference_minor
+       COUNT(*) FILTER (WHERE a.balance_minor <> a.opening_balance_minor + COALESCE(j.net_balance_minor, 0)) AS mismatch_count,
+       COALESCE(SUM(a.balance_minor - a.opening_balance_minor - COALESCE(j.net_balance_minor, 0)), 0) AS net_difference_minor
 FROM accounts a
 LEFT JOIN (
     SELECT account_id,
