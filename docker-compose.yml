@@ -40,6 +40,8 @@ services:
       DATABASE_URL: postgres://nfi_user:nfi_password@postgres:5432/nfi_ledger?sslmode=disable
       LEDGER_WORKER_INTERVAL: 5s
     restart: unless-stopped
+    healthcheck:
+      disable: true
   reconciliation-worker:
     build:
       context: .
@@ -52,5 +54,7 @@ services:
       DATABASE_URL: postgres://nfi_user:nfi_password@postgres:5432/nfi_ledger?sslmode=disable
       RECONCILIATION_WORKER_INTERVAL: 30s
     restart: unless-stopped
+    healthcheck:
+      disable: true
 volumes:
   pgdata:
