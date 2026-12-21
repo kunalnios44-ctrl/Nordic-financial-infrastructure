@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -164,8 +166,72 @@ func newHandler(db *sql.DB) http.Handler {
 		if !decodeJSON(w, r, &request) {
 			return
 		}
+		key := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
+		if key == "" {
+			writeError(w, http.StatusBadRequest, "Idempotency-Key header is required")
+			return
+		}
+		body, err := json.Marshal(request)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid payment request")
+			return
+		}
+		digest := sha256.Sum256(body)
+		requestKey := hex.EncodeToString(digest[:])
+
+		var storedKey, cached, state string
+		err = db.QueryRowContext(r.Context(),
+			"SELECT request_key, response, state FROM idempotency_records WHERE idempotency_key = $1", key,
+		).Scan(&storedKey, &cached, &state)
+		if err == nil {
+			if storedKey != requestKey {
+				writeError(w, http.StatusConflict, "Idempotency-Key was already used with a different request")
+				return
+			}
+			if state == "COMPLETED" {
+				var response paymentResponse
+				if json.Unmarshal([]byte(cached), &response) != nil {
+					writeError(w, http.StatusInternalServerError, "stored idempotency response is invalid")
+					return
+				}
+				writeJSON(w, http.StatusOK, response)
+				return
+			}
+			var paymentStatus string
+			lookupErr := db.QueryRowContext(r.Context(),
+				"SELECT status FROM payments WHERE id = $1", request.PaymentID,
+			).Scan(&paymentStatus)
+			if lookupErr == nil && paymentStatus == "SETTLED" {
+				response := paymentResponse{PaymentID: request.PaymentID, TransactionID: request.TransactionID, Status: "SETTLED"}
+				encoded, _ := json.Marshal(response)
+				if _, updateErr := db.ExecContext(r.Context(),
+					"UPDATE idempotency_records SET response = $1, state = 'COMPLETED', updated_at = NOW() WHERE idempotency_key = $2",
+					string(encoded), key,
+				); updateErr != nil {
+					writeError(w, http.StatusInternalServerError, "could not finalize idempotency response")
+					return
+				}
+				writeJSON(w, http.StatusOK, response)
+				return
+			}
+			writeError(w, http.StatusConflict, "request with this Idempotency-Key is still in progress")
+			return
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			writeError(w, http.StatusInternalServerError, "idempotency store unavailable")
+			return
+		}
+		if _, err := db.ExecContext(r.Context(),
+			"INSERT INTO idempotency_records (idempotency_key, request_key, state) VALUES ($1, $2, 'IN_PROGRESS')",
+			key, requestKey,
+		); err != nil {
+			writeError(w, http.StatusConflict, "request with this Idempotency-Key is already being processed")
+			return
+		}
+
 		store, err := paymentflow.NewPostgresStore(db)
 		if err != nil {
+			_, _ = db.ExecContext(r.Context(), "DELETE FROM idempotency_records WHERE idempotency_key = $1 AND state = 'IN_PROGRESS'", key)
 			writeError(w, http.StatusInternalServerError, "payment persistence unavailable")
 			return
 		}
@@ -176,12 +242,24 @@ func newHandler(db *sql.DB) http.Handler {
 			AmountMinor: request.AmountMinor, Currency: money.Currency(strings.ToUpper(strings.TrimSpace(request.Currency))),
 		})
 		if err != nil {
+			_, _ = db.ExecContext(r.Context(), "DELETE FROM idempotency_records WHERE idempotency_key = $1 AND state = 'IN_PROGRESS'", key)
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		writeJSON(w, http.StatusCreated, paymentResponse{
-			PaymentID: request.PaymentID, TransactionID: request.TransactionID, Status: "SETTLED",
-		})
+		response := paymentResponse{PaymentID: request.PaymentID, TransactionID: request.TransactionID, Status: "SETTLED"}
+		encoded, err := json.Marshal(response)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "could not encode payment response")
+			return
+		}
+		if _, err := db.ExecContext(r.Context(),
+			"UPDATE idempotency_records SET response = $1, state = 'COMPLETED', updated_at = NOW() WHERE idempotency_key = $2 AND request_key = $3 AND state = 'IN_PROGRESS'",
+			string(encoded), key, requestKey,
+		); err != nil {
+			writeError(w, http.StatusInternalServerError, "could not finalize idempotency response")
+			return
+		}
+		writeJSON(w, http.StatusCreated, response)
 	})
 
 	return mux
