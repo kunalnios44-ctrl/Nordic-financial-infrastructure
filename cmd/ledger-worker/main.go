@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/signal"
@@ -31,7 +32,7 @@ func processEvent(payload string) error {
 		return fmt.Errorf("decode event payload: %w", err)
 	}
 	var extra any
-	if err := decoder.Decode(&extra); !errors.Is(err, errors.New("EOF")) && err == nil {
+	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
 		return errors.New("event payload contains trailing JSON values")
 	}
 	encoded, err := json.Marshal(event)
