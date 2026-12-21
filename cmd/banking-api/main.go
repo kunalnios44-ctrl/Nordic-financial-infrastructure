@@ -33,15 +33,15 @@ type errorResponse struct {
 }
 
 type accountRequest struct {
-	ID                string `json:"id"`
-	Currency          string `json:"currency"`
+	ID                  string `json:"id"`
+	Currency            string `json:"currency"`
 	InitialBalanceMinor int64  `json:"initial_balance_minor"`
 }
 
 type accountResponse struct {
-	ID         string `json:"id"`
-	Currency   string `json:"currency"`
-	Status     string `json:"status"`
+	ID           string `json:"id"`
+	Currency     string `json:"currency"`
+	Status       string `json:"status"`
 	BalanceMinor int64  `json:"balance_minor"`
 }
 

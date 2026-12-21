@@ -12,9 +12,9 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/paymentflow"
+	postgresmigrations "github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/migrations/postgres"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/pkg/account"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/pkg/money"
-	postgresmigrations "github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/migrations/postgres"
 )
 
 func openPaymentFlowDB(t *testing.T) *sql.DB {
