@@ -52,7 +52,7 @@ func (s *PostgresStore) RegisterAccount(ctx context.Context, acct account.Accoun
 	}
 
 	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO accounts (id, currency, status, balance_minor) VALUES ($1, $2, $3, $4)`,
+		`INSERT INTO accounts (id, currency, status, balance_minor, opening_balance_minor) VALUES ($1, $2, $3, $4, $4)`,
 		acct.ID, string(acct.Currency), string(acct.Status), acct.Balance.Amount(),
 	)
 	if isPostgresUniqueViolation(err) {
