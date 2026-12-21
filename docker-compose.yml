@@ -16,7 +16,6 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
-
   banking-api:
     build:
       context: .
@@ -29,6 +28,29 @@ services:
       BANKING_API_ADDR: ":8080"
     ports:
       - "8080:8080"
-
+  ledger-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["ledger-worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://nfi_user:nfi_password@postgres:5432/nfi_ledger?sslmode=disable
+      LEDGER_WORKER_INTERVAL: 5s
+    restart: unless-stopped
+  reconciliation-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["reconciliation-worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://nfi_user:nfi_password@postgres:5432/nfi_ledger?sslmode=disable
+      RECONCILIATION_WORKER_INTERVAL: 30s
+    restart: unless-stopped
 volumes:
   pgdata:
