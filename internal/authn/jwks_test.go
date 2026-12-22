@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"io"
 	"net/http"
 	"strings"
@@ -25,7 +26,7 @@ func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { retu
 func newTestVerifier(t *testing.T, key *rsa.PrivateKey) *Verifier {
 	t.Helper()
 	n := base64.RawURLEncoding.EncodeToString(key.PublicKey.N.Bytes())
-	e := base64.RawURLEncoding.EncodeToString([]byte{byte(key.PublicKey.E)})
+	e := base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.PublicKey.E)).Bytes())
 	jwks := fmt.Sprintf(`{"keys":[{"kty":"RSA","use":"sig","alg":"RS256","kid":"test-key","n":%q,"e":%q}]}`, n, e)
 	verifier, err := NewVerifier(Config{
 		Issuer: "https://issuer.example.test/",
