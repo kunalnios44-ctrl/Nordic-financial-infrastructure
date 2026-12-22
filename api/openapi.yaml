@@ -62,11 +62,12 @@ paths:
         "200":
           description: Account found
         "401": { description: Missing or invalid bearer token }
-        "403": { description: Insufficient permission }
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Account"
+        "401": { description: Missing or invalid bearer token }
+        "403": { description: Insufficient permission }
         "404": { description: Account not found }
   /v1/payments:
     post:
