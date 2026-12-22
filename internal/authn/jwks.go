@@ -137,9 +137,17 @@ func (v *Verifier) refresh(ctx context.Context) error {
 	if err != nil { return fmt.Errorf("fetch JWKS: %w", err) }
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK { return fmt.Errorf("fetch JWKS: HTTP %d", resp.StatusCode) }
+	body, err := io.ReadAll(io.LimitReader(resp.Body, (1<<20)+1))
+	if err != nil {
+		return fmt.Errorf("read JWKS: %w", err)
+	}
+	if len(body) > 1<<20 {
+		return errors.New("JWKS response exceeds 1 MiB")
+	}
 	var document jwksDocument
-	decoder := json.NewDecoder(io.LimitReader(resp.Body, (1<<20)+1))
-	if err := decoder.Decode(&document); err != nil { return fmt.Errorf("decode JWKS: %w", err) }
+	if err := json.Unmarshal(body, &document); err != nil {
+		return fmt.Errorf("decode JWKS: %w", err)
+	}
 	keys := make(map[string]*rsa.PublicKey)
 	for _, item := range document.Keys {
 		if item.Kty != "RSA" || (item.Use != "" && item.Use != "sig") ||
