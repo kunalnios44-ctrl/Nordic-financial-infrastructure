@@ -17,6 +17,7 @@ type Permission string
 
 const (
 	PermAccountRead    Permission = "account:read"
+	PermAccountWrite   Permission = "account:write"
 	PermLedgerWrite    Permission = "ledger:write"
 	PermPaymentApprove Permission = "payment:approve"
 	PermAuditRead      Permission = "audit:read"
@@ -37,18 +38,17 @@ func Authorize(p Principal, perm Permission) error {
 	if strings.TrimSpace(p.SubjectID) == "" {
 		return ErrMissingSubject
 	}
-
 	switch p.Role {
 	case RoleSystem:
 		switch perm {
-		case PermAccountRead, PermLedgerWrite, PermPaymentApprove, PermAuditRead:
+		case PermAccountRead, PermAccountWrite, PermLedgerWrite, PermPaymentApprove, PermAuditRead:
 			return nil
 		default:
 			return ErrForbidden
 		}
 	case RoleOperator:
 		switch perm {
-		case PermAccountRead, PermPaymentApprove:
+		case PermAccountRead, PermAccountWrite, PermPaymentApprove:
 			return nil
 		default:
 			return ErrForbidden

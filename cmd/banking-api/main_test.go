@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,8 +15,18 @@ import (
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
+	postgresmigrations "github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/authorization"
 	postgresmigrations "github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/migrations/postgres"
 )
+
+type integrationVerifier struct{}
+
+func (integrationVerifier) Verify(_ context.Context, token string) (authorization.Principal, error) {
+	if token != "integration-test-token" {
+		return authorization.Principal{}, errors.New("invalid test token")
+	}
+	return authorization.Principal{SubjectID: "integration-test", Role: authorization.RoleSystem}, nil
+}
 
 func TestBankingAPIHTTPPostgresAndIdempotency(t *testing.T) {
 	dsn := os.Getenv("DATABASE_URL")
@@ -58,7 +69,7 @@ func TestBankingAPIHTTPPostgresAndIdempotency(t *testing.T) {
 		_, _ = db.ExecContext(cleanupCtx, "DELETE FROM accounts WHERE id IN ($1, $2)", sourceID, destinationID)
 	})
 
-	server := httptest.NewServer(newHandler(db))
+	server := httptest.NewServer(newHandler(db, integrationVerifier{}))
 	defer server.Close()
 
 	doRequest := func(method, path, idempotencyKey, body string) (*http.Response, []byte) {
@@ -67,6 +78,7 @@ func TestBankingAPIHTTPPostgresAndIdempotency(t *testing.T) {
 		if err != nil {
 			t.Fatalf("create %s %s request: %v", method, path, err)
 		}
+		req.Header.Set("Authorization", "Bearer integration-test-token")
 		if idempotencyKey != "" {
 			req.Header.Set("Idempotency-Key", idempotencyKey)
 		}
@@ -181,5 +193,30 @@ func TestBankingAPIHTTPPostgresAndIdempotency(t *testing.T) {
 	}
 	if outboxStatus != "PENDING" {
 		t.Errorf("persisted outbox status=%q, want PENDING", outboxStatus)
+	}
+}
+
+func TestBankingAPIAuthenticationAndAuthorization(t *testing.T) {
+	handler := newHandler(nil, integrationVerifier{})
+	request := func(method, path, token string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, nil)
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, req)
+		return recorder
+	}
+	if got := request(http.MethodPost, "/v1/accounts", "").Code; got != http.StatusUnauthorized {
+		t.Fatalf("missing token status=%d, want 401", got)
+	}
+	if got := request(http.MethodPost, "/v1/accounts", "bad-token").Code; got != http.StatusUnauthorized {
+		t.Fatalf("invalid token status=%d, want 401", got)
+	}
+	if got := request(http.MethodPost, "/v1/accounts", "integration-test-token").Code; got != http.StatusBadRequest {
+		t.Fatalf("system role should pass authorization and reach validation, status=%d, want 400", got)
+	}
+	if got := request(http.MethodGet, "/v1/accounts/demo", "integration-test-token").Code; got != http.StatusInternalServerError {
+		t.Fatalf("authorized request should reach storage, status=%d, want 500", got)
 	}
 }

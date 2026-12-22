@@ -18,12 +18,18 @@ import (
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/authn"
+	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/authorization"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/ledger"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/internal/paymentflow"
 	postgresmigrations "github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/migrations/postgres"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/pkg/account"
 	"github.com/kunalnios44-ctrl/Nordic-financial-infrastructure/pkg/money"
 )
+
+type TokenVerifier interface {
+	Verify(context.Context, string) (authorization.Principal, error)
+}
 
 type healthResponse struct {
 	Service string `json:"service"`
@@ -89,7 +95,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, destination any) bool {
 	return true
 }
 
-func newHandler(db *sql.DB) http.Handler {
+func newHandler(db *sql.DB, verifier TokenVerifier) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, healthResponse{Service: "banking-api", Status: "ok"})
@@ -262,7 +268,40 @@ func newHandler(db *sql.DB) http.Handler {
 		writeJSON(w, http.StatusCreated, response)
 	})
 
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var permission authorization.Permission
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/accounts":
+			permission = authorization.PermAccountWrite
+		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/v1/accounts/"):
+			permission = authorization.PermAccountRead
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/payments":
+			permission = authorization.PermPaymentApprove
+		default:
+			mux.ServeHTTP(w, r)
+			return
+		}
+		if verifier == nil {
+			writeError(w, http.StatusServiceUnavailable, "authentication is not configured")
+			return
+		}
+		header := strings.TrimSpace(r.Header.Get("Authorization"))
+		const prefix = "Bearer "
+		if !strings.HasPrefix(header, prefix) || strings.TrimSpace(strings.TrimPrefix(header, prefix)) == "" {
+			writeError(w, http.StatusUnauthorized, "bearer token is required")
+			return
+		}
+		principal, err := verifier.Verify(r.Context(), strings.TrimSpace(strings.TrimPrefix(header, prefix)))
+		if err != nil {
+			writeError(w, http.StatusUnauthorized, "invalid bearer token")
+			return
+		}
+		if err := authorization.Authorize(principal, permission); err != nil {
+			writeError(w, http.StatusForbidden, "permission denied")
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 func methodNotAllowed(allowed string) http.HandlerFunc {
@@ -272,10 +311,18 @@ func methodNotAllowed(allowed string) http.HandlerFunc {
 	}
 }
 
-func run(ctx context.Context, addr, databaseURL string) error {
+func run(ctx context.Context, addr, databaseURL, issuer, audience, jwksURL string) error {
 	if databaseURL == "" {
 		return errors.New("DATABASE_URL is required")
 	}
+	verifier, err := authn.NewVerifier(authn.Config{Issuer: issuer, Audience: audience, JWKSURL: jwksURL})
+	if err != nil {
+		return fmt.Errorf("configure JWT verification: %w", err)
+	}
+	if err := verifier.Warmup(ctx); err != nil {
+		return fmt.Errorf("load JWT signing keys: %w", err)
+	}
+
 	db, err := sql.Open("pgx", databaseURL)
 	if err != nil {
 		return fmt.Errorf("open PostgreSQL connection: %w", err)
@@ -297,7 +344,7 @@ func run(ctx context.Context, addr, databaseURL string) error {
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           newHandler(db),
+		Handler:           newHandler(db, verifier),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	errCh := make(chan error, 1)
@@ -325,7 +372,7 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, addr, os.Getenv("DATABASE_URL")); err != nil {
+	if err := run(ctx, addr, os.Getenv("DATABASE_URL"), os.Getenv("JWT_ISSUER"), os.Getenv("JWT_AUDIENCE"), os.Getenv("JWT_JWKS_URL")); err != nil {
 		log.Fatalf("banking-api stopped with error: %v", err)
 	}
 }
