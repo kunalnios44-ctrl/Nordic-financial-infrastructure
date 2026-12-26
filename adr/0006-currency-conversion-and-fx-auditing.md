@@ -1,30 +1,25 @@
 # ADR-0006: Currency Conversion and FX Rate Handling
 
 - **Status:** Accepted
-- **Date:** 2026-12-12
+- **Date:** 2026-12-26
 
 ## Context
-
-Cross-currency calculations need explicit source and target currencies, a known rate and a defined rounding rule. The current converter accepts a `float64` rate, converts that binary floating-point value to a `big.Rat`, and stores it in memory. It does not persist rate sources, timestamps, quotes or conversion snapshots alongside ledger entries.
+Cross-currency conversion needs an explicit pair, rate, and rounding rule. Ledger persistence does not automatically make exchange-rate inputs durable or historically reproducible.
 
 ## Decision
-
-- Keep conversion explicit in `internal/fx.Converter`; callers set a rate for a supported currency pair before converting.
-- Reject non-finite or non-positive rates, unsupported pairs and negative input amounts.
-- Convert minor units using rational arithmetic and round to the nearest target minor unit, with exact half values rounded upward.
-- Document that `big.Rat` preserves the exact rational representation of the supplied float64 value; it does not restore decimal intent lost before the call.
-- Do not claim rate provenance, historical replay or durable FX audit snapshots until those are stored with the business record.
+- Keep conversion explicit in the FX domain package.
+- Require a configured positive finite rate for a supported currency pair.
+- Convert integer minor units using rational arithmetic after rate ingestion.
+- Round to the nearest target minor unit, with exact halves rounded upward.
+- Reject unsupported pairs, negative amounts, invalid rates, and int64 overflow.
+- Treat configured rates as process-local values, not persisted FX quotes.
+- Require source, timestamp, and quote identity before claiming historical FX auditability.
 
 ## Consequences
+The calculation avoids additional floating-point arithmetic after the rate is supplied and has a defined rounding rule. The rate is still accepted as float64 before conversion to a rational representation, so the original decimal intent may already be lost. Historical replay requires persisted quote provenance.
 
-The conversion calculation avoids additional floating-point arithmetic after rate ingestion and has a defined rounding rule. Rate configuration is process-local and callers must supply it. Decimal-exact input would be better represented by decimal strings or numerator/denominator values. Historical reproducibility is limited because rates are not persisted as immutable quotes.
+## Alternatives Considered
+Implicit conversion was rejected because it hides the applied rate. Continuing calculations in float64 was rejected because it complicates minor-unit rounding. Treating an in-memory rate map as a durable FX audit record was rejected.
 
-## Alternatives considered
-
-- Implicit conversion based on currency names was rejected because it hides the applied rate.
-- Continuing calculations in float64 was rejected because it makes minor-unit rounding harder to reason about.
-- Claiming full FX auditability from an in-memory rate map was rejected.
-
-## Evidence and revisit
-
-Implementation: `internal/fx/converter.go` and `internal/currency/currency.go`. Tests: `internal/fx/converter_test.go` covers identity conversion, configured conversion, unsupported currencies/pairs, invalid rates and negative amounts. Revisit when rate inputs become decimal-exact and quotes are persisted with source, timestamp and transaction references.
+## Implementation Evidence
+internal/fx/converter.go, internal/currency/currency.go, and pkg/money/money.go. FX quote persistence is not part of the current PostgreSQL payment transaction.

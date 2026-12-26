@@ -1,30 +1,25 @@
 # ADR-0003: Idempotency, Risk, Compliance, and Auditability
 
 - **Status:** Accepted
-- **Date:** 2026-12-12
+- **Date:** 2026-12-26
 
 ## Context
-
-Retries and duplicate requests must not silently create duplicate local work. Risk decisions, compliance checks and audit records also need explicit boundaries. The current implementations are local in-memory components and simple policy/validation logic, not a durable fraud platform or regulatory screening service.
+Payment retries must not silently create duplicate transfers. Request replay protection, risk rules, compliance validation, and audit evidence have different responsibilities and storage guarantees.
 
 ## Decision
-
-- Use `internal/idempotency.Store` to reserve a key against a request key, identify replays, reject a key reused for a different request and store a response.
-- Keep the separate `internal/ledger.IdempotencyStore` behavior documented as an in-memory duplicate-key guard; do not conflate it with a durable request-response idempotency service.
-- Use `internal/risk.Evaluate` for the implemented positive-amount and currency checks with configurable review/block thresholds and a default-policy fallback for invalid thresholds.
-- Describe `internal/compliance` only by the checks its code actually performs; it is not external sanctions, PEP or watchlist screening.
-- Treat `internal/audit` and ledger audit events as in-memory records, not tamper-proof or durable audit storage.
+- Require an Idempotency-Key for payment creation.
+- Persist the request fingerprint, response, and processing state in PostgreSQL.
+- Reject reuse of a key with a different request fingerprint.
+- Use stable payment, transaction, journal, and outbox IDs with database uniqueness.
+- Keep risk thresholds and local compliance checks separate from authentication.
+- Describe audit storage according to its actual implementation; operational logs are not a durable audit ledger.
+- Treat idempotency reservation and payment execution as separate database operations in the current API flow.
 
 ## Consequences
+Completed requests can replay their stored response; conflicting key reuse returns a conflict. Payment, journal, account balance, and outbox writes commit atomically. Because the idempotency record is finalized separately, interrupted requests require recovery handling. Local risk rules do not constitute a calibrated fraud platform or external sanctions screening.
 
-The packages provide testable local primitives for replay detection, threshold decisions, validation and event recording. Their maps and slices are process-local; restart loses state. The risk policy is threshold-based and must not be presented as a calibrated risk model. Compliance logic does not establish legal or regulatory compliance by itself.
+## Alternatives Considered
+Process-local idempotency was rejected for payment replay protection. Reusing a key for different request content was rejected. Treating logs as tamper-proof audit storage was rejected.
 
-## Alternatives considered
-
-- Allowing the same idempotency key to represent different request content was rejected because it makes replay ambiguous.
-- Describing fixed amount thresholds as machine-learning or comprehensive fraud detection was rejected.
-- Claiming durable audit retention or external compliance screening without those integrations was rejected.
-
-## Evidence and revisit
-
-Implementation: `internal/idempotency/store.go`, `internal/ledger/idempotency.go`, `internal/risk/policy.go`, `internal/compliance`, and `internal/audit`. Tests: `internal/idempotency/store_test.go`, `internal/risk/policy_test.go`, `internal/compliance/screen_test.go`, `internal/audit/trail_test.go`, and `internal/ledger/idempotency_test.go`. Revisit when durable storage, external screening providers and independently protected audit retention are implemented.
+## Implementation Evidence
+cmd/banking-api/main.go, internal/paymentflow/postgres.go, internal/ledger/postgres.go, internal/risk/, internal/compliance/, and migrations for idempotency_records.

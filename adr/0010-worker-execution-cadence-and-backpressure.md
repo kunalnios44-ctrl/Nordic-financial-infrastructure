@@ -1,30 +1,26 @@
-# ADR-0010: Worker Execution Cadence and Shutdown
+# ADR-0010: Worker Execution Cadence, Leases, and Backpressure
 
 - **Status:** Accepted
-- **Date:** 2026-12-12
+- **Date:** 2026-12-26
 
 ## Context
-
-The repository provides two worker binaries. The ledger worker runs a ticker loop and logs timestamps; the reconciliation worker does the same for its cycle. The current callbacks are placeholders and do not invoke the outbox, ledger, bank connector or reconciliation packages. There is no implemented queue backpressure, bounded batch execution or retry policy in these command loops.
+Outbox processing must coordinate concurrent workers and recover work after a worker exits. Reconciliation also needs repeatable database checks without modifying ledger history.
 
 ## Decision
-
-- Keep worker cadence configurable through `LEDGER_WORKER_INTERVAL` and `RECONCILIATION_WORKER_INTERVAL`, with positive parsed durations accepted and safe defaults otherwise.
-- Execute an initial callback before entering the ticker loop, then invoke it on each tick.
-- Use context cancellation from SIGINT/SIGTERM and stop the ticker on exit.
-- Describe the current binaries as lifecycle/timer scaffolding, not active financial processing workers.
-- Design batch limits, retry/backoff, queue pressure and idempotent processing separately before wiring real workloads.
+- Store outbox events and lease state in PostgreSQL.
+- Claim bounded batches with FOR UPDATE SKIP LOCKED.
+- Record worker identity, attempt count, and lease expiry on each claim.
+- Reclaim processing rows after their lease expires.
+- Require the current lease owner to acknowledge publication.
+- Return failed events to pending state with a scheduled retry time.
+- Run the reconciliation worker on a configurable interval against account and journal tables.
+- Use signal-aware cancellation and bounded database operations.
 
 ## Consequences
+Concurrent workers can claim disjoint rows. Expired leases allow unfinished work to be retried. The ledger worker currently parses and normalizes event JSON, logs it, then acknowledges the outbox row; it does not deliver to an external broker. Reconciliation reports account/journal differences and does not repair balances.
 
-The loops have simple, testable cadence and shutdown behavior. They currently only log cycle timestamps; they do not consume or publish outbox events, post ledger entries or reconcile external statements. No throughput or backpressure guarantee follows from the ticker.
+## Alternatives Considered
+Process-local queues were rejected as the durable event source. Unbounded claims were rejected. Acknowledging without checking lease ownership was rejected. Automatically rewriting ledger balances during reconciliation was rejected.
 
-## Alternatives considered
-
-- Busy loops were rejected in favor of a ticker.
-- Ignoring cancellation was rejected because it makes process shutdown unpredictable.
-- Claiming retries and bounded batch processing without code was rejected.
-
-## Evidence and revisit
-
-Implementation: `cmd/ledger-worker/main.go` and `cmd/reconciliation-worker/main.go`. Container selection: `infrastructure/docker/entrypoint.sh`. Revisit when worker callbacks execute real work and tests cover retries, duplicate delivery, batch limits and shutdown during processing.
+## Implementation Evidence
+internal/outbox/postgres.go, cmd/ledger-worker/main.go, cmd/reconciliation-worker/main.go, and migrations/postgres/005_idempotency_outbox.sql plus 006_outbox_schema_upgrade.sql.

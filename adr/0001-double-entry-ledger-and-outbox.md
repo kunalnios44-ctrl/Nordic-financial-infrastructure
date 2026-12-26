@@ -1,30 +1,25 @@
-# ADR-0001: Double-Entry Ledger and Outbox
+# ADR-0001: Double-Entry Ledger and Transactional Outbox
 
 - **Status:** Accepted
-- **Date:** 2026-12-12
+- **Date:** 2026-12-26
 
 ## Context
-
-The ledger needs to reject unbalanced postings and avoid partially changing in-memory account balances when one posting fails. Downstream event intent also needs a simple representation. The current implementation contains an in-memory ledger service and a separate in-memory outbox store. A PostgreSQL schema migration exists, but the inspected Go code does not wire ledger posting and outbox enqueue into one database transaction.
+Financial transfers must update account balances, journal records, payment state, and event intent consistently. Process-local maps cannot provide durable financial state or restart recovery.
 
 ## Decision
-
-- Represent amounts in integer minor units through `pkg/money`; reject currency mismatches and arithmetic overflow.
-- Construct journal entries through `internal/domain.NewJournalEntry`, which requires at least two positive postings, one currency, valid debit/credit directions and equal totals.
-- Apply postings in `internal/ledger.Service.PostEntry` by staging account copies and writing them back only after every posting succeeds.
-- Keep `internal/outbox.Store` as a separately synchronized in-memory queue with pending/published states and duplicate-ID handling.
-- Treat the SQL schema as a persistence foundation, not evidence that the Go ledger and outbox are transactionally persisted.
+- Use PostgreSQL 16 for account, payment, transaction, journal, and outbox records.
+- Store monetary amounts as integer minor units with an explicit currency.
+- Validate balanced debit/credit postings before persistence.
+- Execute each payment transfer in one PostgreSQL transaction.
+- Lock affected account rows in stable ID order with FOR UPDATE.
+- Insert the outbox event in the same transaction as the payment and ledger writes.
+- Use database primary keys and unique constraints as durable duplicate boundaries.
 
 ## Consequences
+Committed financial records survive application restarts. A failed transfer rolls back its related writes. Account locks serialize conflicting balance updates. Outbox persistence is durable, while downstream delivery remains a separate worker concern.
 
-Invalid or unbalanced entries are rejected before account mutation, and a later posting failure does not leave earlier account balances partially changed. The outbox supports deterministic local enqueue/list/mark-published behavior. Both service state and outbox events are lost on process restart; atomicity across ledger and outbox is not currently guaranteed.
+## Alternatives Considered
+In-memory-only ledger state was rejected because it is not durable. Publishing before database commit was rejected because it can expose events for rolled-back transfers. Updating balances outside a transaction was rejected because partial financial writes are unsafe.
 
-## Alternatives considered
-
-- Mutating each account immediately while iterating was rejected because a later failure could leave partial state.
-- Floating-point amounts were rejected in favor of integer minor units.
-- Claiming a transactional database outbox was rejected because no database-backed Go repository or shared transaction is wired into these packages.
-
-## Evidence and revisit
-
-Implementation: `pkg/money/money.go`, `internal/domain/journal_entry.go`, `internal/ledger/service.go`, `internal/outbox/store.go`, and `migrations/postgres/001_init_ledger.sql`. Tests: `pkg/money/money_test.go`, `internal/domain/journal_entry_test.go`, `internal/ledger/service_test.go`, and `internal/outbox/store_test.go`. Revisit when database-backed posting and outbox persistence share a verified transaction.
+## Implementation Evidence
+internal/ledger/postgres.go, internal/paymentflow/postgres.go, internal/outbox/postgres.go, migrations/postgres/, and docker-compose.yml (PostgreSQL 16).
