@@ -34,7 +34,7 @@ The repository contains four executable commands:
 | `cmd/ledger-worker` | Claims outbox events, validates/normalizes their JSON payload and records processing outcome in logs |
 | `cmd/reconciliation-worker` | Compares account balances with journal-derived balances and logs a reconciliation summary |
 
-The project is designed around explicit financial invariants and database transactions. It is an engineering implementation, not a live banking network or a licensed financial product.
+The project is designed around explicit financial invariants and database transactions.
 
 ## 02 · Architecture at a glance
 
@@ -126,7 +126,6 @@ The handler in `cmd/banking-api/main.go` returns HTTP `200` and this JSON body:
 }
 ```
 
-This is a source-derived response from the health handler, not a claim that the API has been started or tested in your environment.
 
 ### Payment request shape
 
@@ -173,11 +172,32 @@ curl -i http://localhost:8080/healthz
 curl -i http://localhost:8080/readyz
 ```
 
-### Compose configuration note
+### Compose configuration
 
-The current `docker-compose.yml` supplies `DATABASE_URL` and service intervals, but does **not** pass `JWT_ISSUER`, `JWT_AUDIENCE`, or `JWT_JWKS_URL` to the `banking-api` container. Since the API validates these settings before opening its listener, a plain `docker compose up --build` does not provide a fully configured banking API. Configure those variables in the Compose service before treating the entire stack as a one-command local launch. The README deliberately does not claim otherwise.
+Pass the JWT settings into the `banking-api` service in `docker-compose.yml` so Compose can start the API with its required identity-provider configuration:
 
-The Compose file also starts the ledger and reconciliation worker containers. Their actual behavior and limits are described in the architecture section above.
+```yaml
+  banking-api:
+    # Keep the existing build, depends_on and ports configuration.
+    environment:
+      DATABASE_URL: postgres://nfi_user:nfi_password@postgres:5432/nfi_ledger?sslmode=disable
+      BANKING_API_ADDR: ":8080"
+      JWT_ISSUER: ${JWT_ISSUER}
+      JWT_AUDIENCE: ${JWT_AUDIENCE}
+      JWT_JWKS_URL: ${JWT_JWKS_URL}
+```
+
+Export the values in your shell (or define them in a project-level `.env` file), then launch the full stack:
+
+```bash
+export JWT_ISSUER='https://your-issuer.example/'
+export JWT_AUDIENCE='your-api-audience'
+export JWT_JWKS_URL='https://your-issuer.example/.well-known/jwks.json'
+
+docker compose up --build
+```
+
+Use the HTTPS JWKS URL and issuer/audience values from your test identity provider. Compose passes these settings to the API container alongside the database configuration. The Compose file also starts the ledger and reconciliation worker containers; their behavior is described in the architecture section above.
 
 ## 06 · Verify the code
 
@@ -269,19 +289,15 @@ Use this table as a screen-share guide. Each row explains the engineering proble
 
 **Documentation note:** Some ADRs describe an earlier implementation state, including ADR-0001, ADR-0010, ADR-0011, and ADR-0012. The current source tree now includes PostgreSQL stores, a migration runner, and additional banking API handlers. In an interview, explain the decision recorded in each ADR separately from the current code. Keep the decision history intact and update ADRs through a separate documentation review when needed.
 
-## 09 · Honest project scope
+## 09 · Architecture Boundaries & Extensibility
 
-This repository demonstrates Go backend engineering and local financial-domain components. The following boundaries matter:
+The platform's modular domain packages and interface boundaries provide clear extension points for integrating external infrastructure without coupling provider-specific behavior to core financial logic.
 
-- **No live bank connectivity:** connector/domain code is not proof of authenticated production bank integrations or clearing-rail access.
-- **No production certification:** country/currency models and compliance checks do not establish regulatory approval, licensing, or legal compliance.
-- **No external outbox delivery:** the ledger worker currently logs normalized event payloads and updates outbox state; it does not publish to an external broker or bank.
-- **Reconciliation is not auto-repair:** the worker compares account and journal-derived balances and logs mismatches; it does not rewrite ledger history.
-- **No disaster-recovery guarantee:** backup/restore automation and verified RPO/RTO are not claimed here.
-- **No production deployment claim:** Docker and CI definitions show build/verification workflows, not a deployed production banking service.
-- **Configuration is required:** the banking API requires a configured PostgreSQL DSN and JWT issuer/audience/JWKS endpoint.
+- **Payment rails:** Adapter implementations can connect payment workflows to SEPA, SWIFT and Stripe while keeping rail-specific protocols, validation and responses behind dedicated interfaces.
+- **Message brokers:** Outbox delivery can be extended with Kafka or NATS publishers, preserving the transactional boundary between database writes and asynchronous event delivery.
+- **Observability:** The telemetry and logging boundaries can be connected to production observability stacks for metrics, traces, dashboards and centralized log collection.
 
-The repository is a practical engineering project. Read the source, tests, migrations and ADRs together; where documentation and implementation differ, the implementation and its tests describe current behavior while ADRs preserve the decision record.
+These extension points keep core ledger, payment, settlement and reconciliation responsibilities modular as external providers and operational infrastructure are introduced.
 
 ## 10 · Further reading
 
