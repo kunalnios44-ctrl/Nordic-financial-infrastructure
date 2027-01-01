@@ -25,6 +25,8 @@
 
 Nordic Financial Infrastructure is a Go project exploring the backend building blocks of a financial platform: account balances, double-entry journal entries, payment transfers, idempotency, transactional outbox records, and reconciliation.
 
+For a concise engineering case study, implementation evidence, verification scope, and known boundaries, see the [Proof of Work](docs/PROOF_OF_WORK.md).
+
 The repository contains four executable commands:
 
 | Command | Responsibility |
