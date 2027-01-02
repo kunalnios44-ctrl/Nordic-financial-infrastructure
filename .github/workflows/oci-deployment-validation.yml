@@ -2,7 +2,7 @@ name: OCI Deployment Config Validation
 
 on:
   push:
-    branches: ["deploy/oci-24x7-foundation"]
+    branches: ["deploy/oci-hardening"]
   pull_request:
     branches: ["main"]
 
@@ -23,11 +23,24 @@ jobs:
           POSTGRES_PASSWORD: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
           JWT_ISSUER: https://issuer.example.test/
           JWT_AUDIENCE: nfi-test
-          JWT_JWKS_URL: https://issuer.example.test/.well-known/jwks.json
+          JWT_JWKS_URL: https://issuer.example.test/jwks.json
           PUBLIC_DOMAIN: api.example.test
           GRAFANA_ADMIN_USER: admin
           GRAFANA_ADMIN_PASSWORD: 0123456789abcdef0123456789abcdef
+          NFI_IMAGE: ghcr.io/kunalnios44-ctrl/nordic-financial-infrastructure@sha256:0000000000000000000000000000000000000000000000000000000000000000
         run: docker compose --env-file deploy/oci/.env.example -f deploy/oci/compose.yaml config --quiet
+
+      - name: Validate Caddy configuration
+        run: |
+          docker run --rm -e PUBLIC_DOMAIN=api.example.test \
+            -v "$PWD/deploy/oci/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Validate Prometheus configuration
+        run: |
+          docker run --rm \
+            -v "$PWD/deploy/oci/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            prom/prometheus:v3.5.0 promtool check config /etc/prometheus/prometheus.yml
 
       - name: Validate shell scripts
         run: |

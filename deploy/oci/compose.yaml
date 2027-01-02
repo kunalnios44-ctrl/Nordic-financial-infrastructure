@@ -16,7 +16,7 @@ services:
       start_period: 20s
     networks: [backend]
   banking-api:
-    image: ${NFI_IMAGE:-ghcr.io/kunalnios44-ctrl/nordic-financial-infrastructure:main}
+    image: ${NFI_IMAGE:?Set NFI_IMAGE to a GHCR image digest}
     restart: unless-stopped
     command: ["banking-api"]
     depends_on:
@@ -36,7 +36,7 @@ services:
       start_period: 30s
     networks: [backend]
   ledger-worker:
-    image: ${NFI_IMAGE:-ghcr.io/kunalnios44-ctrl/nordic-financial-infrastructure:main}
+    image: ${NFI_IMAGE:?Set NFI_IMAGE to a GHCR image digest}
     restart: unless-stopped
     command: ["ledger-worker"]
     depends_on:
@@ -46,7 +46,7 @@ services:
       LEDGER_WORKER_INTERVAL: 5s
     networks: [backend]
   reconciliation-worker:
-    image: ${NFI_IMAGE:-ghcr.io/kunalnios44-ctrl/nordic-financial-infrastructure:main}
+    image: ${NFI_IMAGE:?Set NFI_IMAGE to a GHCR image digest}
     restart: unless-stopped
     command: ["reconciliation-worker"]
     depends_on:
