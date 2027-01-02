@@ -1,0 +1,6 @@
+.env.production
+.env
+*.pem
+*.key
+*.sql
+*.dump
