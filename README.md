@@ -304,6 +304,7 @@ These extension points keep core ledger, payment, settlement and reconciliation 
 ## 10 · Further reading
 
 - [OpenAPI contract](api/openapi.yaml)
+- [Engineering foundation study guide](docs/foundation/README.md) — seven-stage architecture and implementation revision notes.
 - [ADR index](adr/README.md)
 - [Architecture documentation](docs/architecture/system-overview.md)
 - [Operations documentation index](docs/operations/documentation-index.md)
