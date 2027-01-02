@@ -1,10 +1,24 @@
 {$PUBLIC_DOMAIN} {
-    encode zstd gzip
-    header {
-        Strict-Transport-Security "max-age=31536000; includeSubDomains"
-        X-Content-Type-Options "nosniff"
-        Referrer-Policy "strict-origin-when-cross-origin"
-        -Server
-    }
-    reverse_proxy banking-api:8080
+ encode zstd gzip
+ header {
+  Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  X-Content-Type-Options "nosniff"
+  Referrer-Policy "strict-origin-when-cross-origin"
+  -Server
+ }
+ # Public signing keys only; never mount the private key here.
+ handle /jwks.json {
+  root * /srv/jwks
+  header Content-Type application/json
+  header Cache-Control "public, max-age=300"
+  file_server
+ }
+ handle /v1/* { reverse_proxy banking-api:8080 }
+ handle /healthz { reverse_proxy banking-api:8080 }
+ handle /readyz { reverse_proxy banking-api:8080 }
+ handle {
+  root * /srv/dashboard
+  try_files {path} /index.html
+  file_server
+ }
 }
