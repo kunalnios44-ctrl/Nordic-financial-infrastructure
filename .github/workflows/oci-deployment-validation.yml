@@ -1,0 +1,35 @@
+name: OCI Deployment Config Validation
+
+on:
+  push:
+    branches: ["deploy/oci-24x7-foundation"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Compose configuration
+        env:
+          POSTGRES_DB: nfi_ledger
+          POSTGRES_USER: nfi_app
+          POSTGRES_PASSWORD: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          JWT_ISSUER: https://issuer.example.test/
+          JWT_AUDIENCE: nfi-test
+          JWT_JWKS_URL: https://issuer.example.test/.well-known/jwks.json
+          PUBLIC_DOMAIN: api.example.test
+          GRAFANA_ADMIN_USER: admin
+          GRAFANA_ADMIN_PASSWORD: 0123456789abcdef0123456789abcdef
+        run: docker compose --env-file deploy/oci/.env.example -f deploy/oci/compose.yaml config --quiet
+
+      - name: Validate shell scripts
+        run: |
+          sh -n deploy/oci/deploy.sh
+          sh -n deploy/oci/backup-postgres.sh
