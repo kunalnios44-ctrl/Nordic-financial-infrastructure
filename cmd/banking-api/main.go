@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -52,6 +53,15 @@ type accountResponse struct {
 	Status       string `json:"status"`
 	BalanceMinor int64  `json:"balance_minor"`
 }
+
+type ledgerEntryResponse struct {
+ EntryID string `json:"entry_id"`
+ Currency string `json:"currency"`
+ PostedAt time.Time `json:"posted_at"`
+ Side string `json:"side"`
+ AmountMinor int64 `json:"amount_minor"`
+}
+type ledgerResponse struct { AccountID string `json:"account_id"`; Entries []ledgerEntryResponse `json:"entries"` }
 
 type paymentRequest struct {
 	PaymentID       string `json:"payment_id"`
@@ -165,6 +175,38 @@ func newHandler(db *sql.DB, verifier TokenVerifier) http.Handler {
 			ID: found.ID, Currency: string(found.Currency), Status: string(found.Status),
 			BalanceMinor: found.Balance.Amount(),
 		})
+	})
+
+
+	mux.HandleFunc("GET /v1/accounts/{id}/ledger", func(w http.ResponseWriter, r *http.Request) {
+		accountID := strings.TrimSpace(r.PathValue("id"))
+		if accountID == "" { writeError(w, http.StatusBadRequest, "account id is required"); return }
+		limit := 50
+		if raw := r.URL.Query().Get("limit"); raw != "" {
+			parsed, err := strconv.Atoi(raw)
+			if err != nil || parsed < 1 || parsed > 100 { writeError(w, http.StatusBadRequest, "limit must be between 1 and 100"); return }
+			limit = parsed
+		}
+		store, err := ledger.NewPostgresStore(db)
+		if err != nil { writeError(w, http.StatusInternalServerError, "ledger persistence unavailable"); return }
+		if _, err := store.Account(r.Context(), accountID); err != nil {
+			if errors.Is(err, ledger.ErrAccountNotFound) { writeError(w, http.StatusNotFound, "account not found"); return }
+			writeError(w, http.StatusInternalServerError, "could not read account"); return
+		}
+		rows, err := db.QueryContext(r.Context(), `SELECT je.id, je.currency, je.posted_at, jl.side, jl.amount_minor
+			FROM journal_lines jl JOIN journal_entries je ON je.id = jl.entry_id
+			WHERE jl.account_id = $1 ORDER BY je.posted_at DESC, je.id DESC, jl.id DESC LIMIT $2`, accountID, limit)
+		if err != nil { writeError(w, http.StatusInternalServerError, "could not read ledger entries"); return }
+		defer rows.Close()
+		entries := make([]ledgerEntryResponse, 0)
+		for rows.Next() {
+			var entry ledgerEntryResponse
+			if err := rows.Scan(&entry.EntryID, &entry.Currency, &entry.PostedAt, &entry.Side, &entry.AmountMinor); err != nil { writeError(w, http.StatusInternalServerError, "could not read ledger entries"); return }
+			entry.PostedAt = entry.PostedAt.UTC()
+			entries = append(entries, entry)
+		}
+		if err := rows.Err(); err != nil { writeError(w, http.StatusInternalServerError, "could not read ledger entries"); return }
+		writeJSON(w, http.StatusOK, ledgerResponse{AccountID: accountID, Entries: entries})
 	})
 
 	mux.HandleFunc("POST /v1/payments", func(w http.ResponseWriter, r *http.Request) {

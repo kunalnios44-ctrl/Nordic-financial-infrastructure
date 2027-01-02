@@ -161,6 +161,16 @@ func TestBankingAPIHTTPPostgresAndIdempotency(t *testing.T) {
 		t.Fatalf("GET account IDs = %q and %q, want %q and %q", sender.ID, receiver.ID, sourceID, destinationID)
 	}
 
+
+	ledgerHTTP, ledgerBody := doRequest(http.MethodGet, "/v1/accounts/"+sourceID+"/ledger?limit=10", "", "")
+	if ledgerHTTP.StatusCode != http.StatusOK { t.Fatalf("GET account ledger status=%d body=%s", ledgerHTTP.StatusCode, ledgerBody) }
+	var ledgerResult ledgerResponse
+	if err := json.Unmarshal(ledgerBody, &ledgerResult); err != nil { t.Fatalf("decode ledger response: %v", err) }
+	if ledgerResult.AccountID != sourceID || len(ledgerResult.Entries) != 1 { t.Fatalf("ledger result=%+v, want one entry for %s", ledgerResult, sourceID) }
+	entry := ledgerResult.Entries[0]
+	if entry.EntryID != journalID || entry.Currency != "SEK" || entry.Side != "DEBIT" || entry.AmountMinor != 1250 { t.Fatalf("ledger entry=%+v, want %s SEK DEBIT 1250", entry, journalID) }
+	if entry.PostedAt.IsZero() { t.Fatal("ledger entry posted_at is zero") }
+
 	// Verify the HTTP payment request committed every related PostgreSQL record.
 	var paymentStatus, transactionStatus string
 	if err := db.QueryRowContext(ctx, "SELECT status FROM payments WHERE id = $1", paymentID).Scan(&paymentStatus); err != nil {
